@@ -2,11 +2,13 @@
 "use client";
 import { useEffect, useState } from "react";
 import { initDB } from "@/lib/db";
+import { initCatalog } from "@/lib/catalog/catalogDb";
 import { hideSplash } from "@/lib/splash";
 import styles from "./DBProvider.module.css";
 
-// Если БД не открылась за это время — показываем ошибку вместо вечной загрузки
-const DB_INIT_TIMEOUT_MS = 15000;
+// Если БД не открылась за это время — показываем ошибку вместо вечной загрузки.
+// С запасом: при первом запуске и после обновления база каталога копируется из assets.
+const DB_INIT_TIMEOUT_MS = 30000;
 
 // Страховка: если по какой-то причине SplashGate так и не скрыл splash,
 // скрываем его сами, чтобы он не висел вечно
@@ -67,7 +69,9 @@ export default function DBProvider({ children }: { children: React.ReactNode }) 
   useEffect(() => {
     let cancelled = false;
 
-    withTimeout(initDB(), DB_INIT_TIMEOUT_MS)
+    // Пользовательская база и справочная база каталога открываются параллельно,
+    // пока виден splash: экраны дальше сразу получают данные без ожидания копирования.
+    withTimeout(Promise.all([initDB(), initCatalog()]), DB_INIT_TIMEOUT_MS)
       .then(() => {
         if (!cancelled) setStatus("ready");
       })

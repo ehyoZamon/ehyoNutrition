@@ -44,6 +44,7 @@ import {
   SimpleUserProfile,
 } from "@/lib/nutritionDRI";
 import { loadProductDetails, ProductDetail } from "@/lib/productDetail";
+import { queryTopProductsIndex, type TopIndexEntry } from "@/lib/catalog/catalogQueries";
 import { parseAmount } from "@/lib/nutrientFormat";
 
 // --- UL mode/note now live directly on vitaminDRI.json ------------------
@@ -926,17 +927,12 @@ export async function getTopProductsForNutrient(
   topProductsCache.set(cacheKey, promise);
   return promise;
 }
-type TopIndexEntry = { slug: string; amount: string };
-
 let topIndexPromise: Promise<Record<string, TopIndexEntry[]>> | null = null;
 
+// Таблица top_products справочной базы каталога (бывш. public/data/topProducts.json)
 function loadTopProductsIndex(): Promise<Record<string, TopIndexEntry[]>> {
   if (!topIndexPromise) {
-    topIndexPromise = fetch("/data/topProducts.json")
-      .then((res) => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return res.json();
-      })
+    topIndexPromise = queryTopProductsIndex()
       .catch((err) => {
         topIndexPromise = null; // дать шанс повторить
         throw err;
@@ -982,4 +978,4 @@ async function computeTopProductsForNutrient(
     if (result.length >= limit) break;
   }
   return result;
-}
+}

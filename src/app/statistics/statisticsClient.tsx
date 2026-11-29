@@ -34,8 +34,7 @@ import {
   summarize,
 } from "@/lib/statistics";
 
-import productsRu from "@/data/ru/products.json";
-import productsEn from "@/data/en/products.json";
+import { useCatalogProducts } from "@/lib/productsIndex";
 
 const RANGES = [7, 30] as const;
 type Range = (typeof RANGES)[number];
@@ -79,10 +78,9 @@ const StatisticsClient = () => {
 
   const dateLocale = locale === "ru" ? ru : enUS;
 
-  const productMap = useMemo(() => {
-    const list = (locale === "ru" ? productsRu : productsEn) as typeof productsEn;
-    return new Map(list.map((p) => [p.id, p]));
-  }, [locale]);
+  // Каталог из справочной базы (null — пока грузится)
+  const catalog = useCatalogProducts(locale);
+  const productMap = useMemo(() => new Map((catalog ?? []).map((p) => [p.id, p])), [catalog]);
 
   useEffect(() => {
     getUserProfile()
@@ -94,6 +92,7 @@ const StatisticsClient = () => {
   // ---- Загрузка данных за период (страница владеет данными, модули только рисуют) ----
   // diaryVersion меняется, когда запись добавили через кнопку "Add" в навбаре.
   useEffect(() => {
+    if (!catalog) return; // без каталога калории не посчитать — ждём его
     let cancelled = false;
 
     const load = async () => {
@@ -179,7 +178,7 @@ const StatisticsClient = () => {
     return () => {
       cancelled = true;
     };
-  }, [range, productMap, dateLocale, diaryVersion]);
+  }, [range, catalog, productMap, dateLocale, diaryVersion]);
 
   // ---- Витамины и минералы ----
   // Стартует после основной загрузки (stats): SQLite-соединение одно,

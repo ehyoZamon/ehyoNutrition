@@ -1,21 +1,19 @@
 // lib/productDetail.ts
 //
-// productDetails is no longer one big productDetails.json per locale — it's
-// one file per product slug, under public/data/en/productDetails/<slug>.json
-// and public/data/ru/productDetails/<slug>.json (same layout as the almonds.json
-// example: macroNutrients[] with a calories/protein/carbs/fats/fiber entry,
-// microNutrients[] with everything else). Ids inside macroNutrients /
-// microNutrients are stable across locales — only the display "name" and the
-// section titles are translated — so any code that matches on `id` (like
-// nutritionDRI's slug lookups) doesn't need to care which locale loaded.
+// Детали продуктов (нутриенты на 100 г / на порцию) читаются из справочной
+// SQLite-базы каталога (lib/catalog), таблицы product_details + product_nutrients.
+// Раньше это были файлы public/data/en/productDetails/<slug>.json — по fetch()
+// на каждый продукт. Форма объекта ProductDetail осталась прежней.
 //
-// Loading is a per-slug fetch() of a static file from public/ (NOT a dynamic
-// import): import(`@/data/${locale}/productDetails/${slug}.json`) makes webpack
-// bundle EVERY file in that folder (~5500 x 2 locales), which made compilation
-// ~100x slower. fetch() keeps these files out of the webpack module graph while
-// still shipping them inside the Capacitor app (offline works).
-// Results are cached, so re-opening the same product/day is instant and we never
-// re-read a file we already have.
+// Ids inside macroNutrients / microNutrients are stable across locales — only
+// the display "name" and the section titles are translated — so any code that
+// matches on `id` (like nutritionDRI's slug lookups) doesn't need to care.
+//
+// Запросы, пришедшие в одном тике (например, Promise.all по записям дневника),
+// склеиваются в один SQL-запрос WHERE slug IN (...), а результаты кешируются,
+// поэтому повторное открытие продукта/дня мгновенное.
+
+import { queryProductDetails } from "@/lib/catalog/catalogQueries";
 
 export type ProductNutrient = {
   // "calories" is the only nutrient with a string id; every other row uses a
@@ -39,44 +37,73 @@ export type ProductDetail = {
 
 export type ProductLocale = "en" | "ru";
 
-/** Детали продуктов (нутриенты) ВСЕГДА читаются из английской папки —
- *  независимо от выбранного языка интерфейса. Список продуктов (products.json)
- *  при этом по-прежнему грузится по локали. */
-const DETAILS_LOCALE: ProductLocale = "en";
+/** Детали продуктов (нутриенты) ВСЕГДА берутся из английских данных —
+ *  независимо от выбранного языка интерфейса. Список продуктов (названия)
+ *  при этом по-прежнему зависит от локали. */
 
 // Кеш ключится только по slug: язык интерфейса на загрузку не влияет.
 const cache = new Map<string, Promise<ProductDetail | null>>();
 
+// --- склейка запросов одного тика в один SQL-запрос ---
+type Pending = { resolve: (d: ProductDetail | null) => void };
+let pending = new Map<string, Pending[]>();
+let scheduled = false;
+
+function flush() {
+  scheduled = false;
+  const batch = pending;
+  pending = new Map();
+  const slugs = Array.from(batch.keys());
+
+  queryProductDetails(slugs)
+    .then((found) => {
+      for (const [slug, waiters] of batch) {
+        const detail = found.get(slug) ?? null;
+        if (!detail) {
+          console.error(`Product detail not found for "${slug}"`);
+          cache.delete(slug); // не держим в кеше неудачу
+        }
+        waiters.forEach((w) => w.resolve(detail));
+      }
+    })
+    .catch((err) => {
+      console.error(`Failed to load product details (${slugs.length})`, err);
+      for (const [slug, waiters] of batch) {
+        cache.delete(slug);
+        waiters.forEach((w) => w.resolve(null));
+      }
+    });
+}
+
+function enqueue(slug: string): Promise<ProductDetail | null> {
+  return new Promise((resolve) => {
+    const list = pending.get(slug);
+    if (list) list.push({ resolve });
+    else pending.set(slug, [{ resolve }]);
+    if (!scheduled) {
+      scheduled = true;
+      queueMicrotask(flush);
+    }
+  });
+}
+
 export function loadProductDetail(
   // Параметр оставлен для совместимости с существующими вызовами и больше
-  // НЕ влияет на то, какой файл грузится.
+  // НЕ влияет на то, какие данные грузятся.
   _locale: ProductLocale,
   slug: string
 ): Promise<ProductDetail | null> {
-  // Блюда пользователя (Create Food): файла в public/ нет, состав считается из ингредиентов.
+  // Блюда пользователя (Create Food): в каталоге их нет, состав считается из ингредиентов.
   // Динамический import — чтобы не было циклической зависимости с lib/customFoods.
   if (slug.startsWith("custom-")) {
     return import("./customFoods").then((m) => m.loadCustomProductDetail(slug));
   }
 
-  const key = slug;
-  let cached = cache.get(key);
-
+  let cached = cache.get(slug);
   if (!cached) {
-    cached = fetch(`/data/${DETAILS_LOCALE}/productDetails/${encodeURIComponent(slug)}.json`)
-      .then((res) => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return res.json() as Promise<ProductDetail>;
-      })
-      .catch((err) => {
-        console.error(`Failed to load product detail for "${slug}"`, err);
-        // не держим в кеше неудачу, чтобы следующая попытка могла сработать
-        cache.delete(key);
-        return null;
-      });
-    cache.set(key, cached);
+    cached = enqueue(slug);
+    cache.set(slug, cached);
   }
-
   return cached;
 }
 
@@ -103,4 +130,4 @@ export function findNutrientAmount(
     detail.macroNutrients.find((n) => n.slug === slug)?.amount ??
     detail.microNutrients.find((n) => n.slug === slug)?.amount
   );
-}
+}

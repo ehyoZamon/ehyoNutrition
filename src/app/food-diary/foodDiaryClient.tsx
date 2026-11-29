@@ -62,8 +62,7 @@ import {
 } from "@/lib/water";
 import { requestWaterReminderSync } from "@/lib/waterReminders";
 
-import productsRu from "@/data/ru/products.json";
-import productsEn from "@/data/en/products.json";
+import { useCatalogProducts } from "@/lib/productsIndex";
 // productDetails is now one file per product slug (see lib/productDetail.ts)
 // instead of a single productDetails.json — loaded on demand below.
 
@@ -209,13 +208,17 @@ const dateFnsLocale = useMemo(() => (locale === "ru" ? ru : enUS), [locale]);
     };
   }, [locale, customVersion]);
 
+  // Каталог из справочной базы (null — пока грузится; раньше это был статический
+  // import products.json обеих локалей прямо в бандл страницы)
+  const catalog = useCatalogProducts(locale);
+
   const productMap = useMemo(() => {
-    const list = (locale === "ru" ? productsRu : productsEn) as DiaryProduct[];
+    const list = (catalog ?? []) as DiaryProduct[];
     const map = new Map<number, DiaryProduct>();
     list.forEach((p) => map.set(p.id, p));
     customFoods.forEach((p) => map.set(p.id, p)); // id блюд отрицательные — с каталогом не пересекаются
     return map;
-  }, [locale, customFoods]);
+  }, [catalog, customFoods]);
 
   // Personal info (birth date + gender) needed to resolve which DRI
   // bracket applies — loaded once, from the same storage onboarding writes to.
@@ -378,9 +381,10 @@ const dateFnsLocale = useMemo(() => (locale === "ru" ? ru : enUS), [locale]);
   }, [weeks]);
 
   useEffect(() => {
-    if (!customReady) return; // ждём свои блюда, чтобы их записи не показались как "Unknown product"
+    // ждём каталог и свои блюда, чтобы записи не показались как "Unknown product"
+    if (!customReady || !catalog) return;
     loadEntriesForDate(selectedDate);
-  }, [selectedDate, loadEntriesForDate, customReady]);
+  }, [selectedDate, loadEntriesForDate, customReady, catalog]);
 
   useEffect(() => {
     loadDatesWithEntries();

@@ -11,8 +11,10 @@
 //   3. getRecommendedMg()/getULMg() — look up + parse the recommended amount
 //      (RDA/AI/AMDR) and the upper limit (UL) for a given nutrient slug and
 //      DRI context.
-//   4. loadVitaminDRI()     — the same lazy, cached dynamic import pattern
-//      VitaminDetailSheet.tsx already uses for this file.
+//   4. loadVitaminDRI()     — lazy, cached load of the DRI table from the
+//      catalog SQLite DB (shared with VitaminDetailSheet.tsx).
+
+import { queryVitaminDRI } from "@/lib/catalog/catalogQueries";
 
 export type DRIGroupKey = "Children" | "Male" | "Female";
 
@@ -479,15 +481,17 @@ export function localizeAmountString(raw: string, locale: "en" | "ru"): string {
 let driPromise: Promise<DRIData> | null = null;
 
 /**
- * vitaminDRI.json is one locale-independent file (see VitaminDetailSheet.tsx)
- * — only group/age labels are translated via the "Vitamins.dri" messages
- * namespace, so a single cached import covers every locale.
+ * DRI data is locale-independent (see VitaminDetailSheet.tsx) — only group/age
+ * labels are translated via the "Vitamins.dri" messages namespace, so a single
+ * cached load covers every locale. Source: table vitamin_dri of the catalog DB
+ * (formerly src/data/en/vitaminDRI.json).
  */
 export function loadVitaminDRI(): Promise<DRIData> {
   if (!driPromise) {
-    driPromise = import("@/data/en/vitaminDRI.json").then(
-      (mod) => (mod.default ?? mod) as unknown as DRIData
-    );
+    driPromise = queryVitaminDRI().then((data) => data as unknown as DRIData);
+    driPromise.catch(() => {
+      driPromise = null; // дать шанс повторить
+    });
   }
   return driPromise;
-}
+}

@@ -4,10 +4,13 @@
   "private": true,
   "scripts": {
     "pack": "node scripts/packProductInfo.mjs",
-    "prebuild": "npm run pack && npm run build:top-products",
+    "prebuild": "npm run build:top-products && npm run build:catalog",
     "build:top-products": "node scripts/build-top-products.mjs",
+    "build:catalog": "node scripts/build-catalog-db.mjs",
+    "predev": "npm run build:catalog",
     "dev": "next dev",
     "build": "next build",
+    "postbuild": "node scripts/strip-out-data.mjs",
     "start": "next start",
     "lint": "eslint"
   },

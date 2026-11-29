@@ -97,17 +97,18 @@ async function ensureDiaryPlanColumns(database: SQLiteDBConnection) {
   await database.execute(`CREATE INDEX IF NOT EXISTS idx_diary_status ON diary(status)`);
 }
 
-// Открывает (или переиспользует) соединение 'app_db', устойчиво
+// Открывает (или переиспользует) соединение с базой name, устойчиво
 // к ситуации, когда нативное соединение уже существует после
 // window.location.reload() на Android, а JS-обёртка плагина
 // (свежий модуль после релоада) об этом ещё не знает.
-async function openConnection(): Promise<SQLiteDBConnection> {
+// Используется и для app_db, и для справочной базы каталога (lib/catalog/catalogDb.ts).
+export async function openNamedConnection(name: string): Promise<SQLiteDBConnection> {
   try {
-    const isConn = (await sqlite.isConnection('app_db', false)).result;
+    const isConn = (await sqlite.isConnection(name, false)).result;
 
     const conn = isConn
-      ? await sqlite.retrieveConnection('app_db', false)
-      : await sqlite.createConnection('app_db', false, 'no-encryption', 1, false);
+      ? await sqlite.retrieveConnection(name, false)
+      : await sqlite.createConnection(name, false, 'no-encryption', 1, false);
 
     await conn.open();
     return conn;
@@ -115,7 +116,7 @@ async function openConnection(): Promise<SQLiteDBConnection> {
     console.warn('[db] Первая попытка открытия соединения не удалась, пробуем retrieveConnection:', err);
 
     try {
-      const conn = await sqlite.retrieveConnection('app_db', false);
+      const conn = await sqlite.retrieveConnection(name, false);
       await conn.open();
       return conn;
     } catch (fallbackErr) {
@@ -123,24 +124,40 @@ async function openConnection(): Promise<SQLiteDBConnection> {
 
       // closeConnection может сам кинуть ошибку, если соединения и так нет —
       // это ожидаемо, поэтому глушим её и идём дальше
-      await sqlite.closeConnection('app_db', false).catch(() => {});
+      await sqlite.closeConnection(name, false).catch(() => {});
 
-      const conn = await sqlite.createConnection('app_db', false, 'no-encryption', 1, false);
+      const conn = await sqlite.createConnection(name, false, 'no-encryption', 1, false);
       await conn.open();
       return conn;
     }
   }
 }
 
+// Web (jeep-sqlite): веб-хранилище поднимается один раз на всё приложение —
+// его ждут и app_db, и база каталога, которые открываются параллельно.
+let platformPromise: Promise<void> | null = null;
+
+export function ensureSqliteReady(): Promise<void> {
+  if (!platformPromise) {
+    platformPromise = (async () => {
+      if (Capacitor.getPlatform() === 'web') {
+        await initWebStore();
+        await sqlite.initWebStore();
+      }
+    })().catch((err) => {
+      platformPromise = null;
+      throw err;
+    });
+  }
+  return platformPromise;
+}
+
 async function _initDB() {
   const platform = Capacitor.getPlatform();
 
-  if (platform === 'web') {
-    await initWebStore();
-    await sqlite.initWebStore();
-  }
+  await ensureSqliteReady();
 
-  db = await openConnection();
+  db = await openNamedConnection('app_db');
   await db.execute(SCHEMA);
   await ensureDiaryMealColumn(db);
   await ensureDiaryPlanColumns(db);
@@ -194,4 +211,4 @@ export async function closeDB() {
   }
   db = null;
   initPromise = null;
-}
+}

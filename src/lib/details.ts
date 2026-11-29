@@ -1,22 +1,36 @@
+// lib/details.ts
+// Статьи о витаминах/минералах — из справочной базы каталога (таблица vitamin_details).
+// Раньше это был статический import vitaminDetails.json (~900 КБ на обе локали,
+// которые целиком встраивались в страницу /vitamins/vitaminInfo).
 import type { VitaminDetail } from "@/types/details";
+import { queryVitaminDetail, queryVitamins, type VitaminItem } from "@/lib/catalog/catalogQueries";
 
-import vitaminsEn from "@/data/en/vitaminDetails.json";
-import vitaminsRu from "@/data/ru/vitaminDetails.json";
+export type { VitaminItem };
 
-type Locale = "en" | "ru";
+const detailCache = new Map<string, Promise<VitaminDetail | null>>();
 
-const vitaminDetailsMap = {
-  en: vitaminsEn,
-  ru: vitaminsRu,
-} as unknown as Record<Locale, Record<string, VitaminDetail>>;
-
-export function getVitaminSlugs(): string[] {
-  return Object.keys(vitaminDetailsMap.en);
+/** Статья о витамине; если перевода на locale нет — английская. */
+export function getVitaminDetail(slug: string, locale: string = "en"): Promise<VitaminDetail | null> {
+  const key = `${locale === "ru" ? "ru" : "en"}/${slug}`;
+  let p = detailCache.get(key);
+  if (!p) {
+    p = queryVitaminDetail(locale, slug);
+    p.catch(() => detailCache.delete(key));
+    detailCache.set(key, p);
+  }
+  return p;
 }
 
-export function getVitaminDetail(
-  slug: string,
-  locale: string = "en"
-): VitaminDetail | undefined {
-  return (vitaminDetailsMap[locale as Locale] ?? vitaminDetailsMap.en)[slug];
+const listCache = new Map<string, Promise<VitaminItem[]>>();
+
+/** Список витаминов/минералов для экрана /vitamins (бывш. vitamins.json). */
+export function loadVitamins(locale: string): Promise<VitaminItem[]> {
+  const key = locale === "ru" ? "ru" : "en";
+  let p = listCache.get(key);
+  if (!p) {
+    p = queryVitamins(key);
+    p.catch(() => listCache.delete(key));
+    listCache.set(key, p);
+  }
+  return p;
 }

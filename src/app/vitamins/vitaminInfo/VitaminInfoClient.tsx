@@ -1,19 +1,13 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations, useLocale } from "next-intl";
 import styles from "./vitaminInfo.module.css";
 import type { VitaminDetail } from "@/types/details";
 import { AnalyticsEvent, track } from "@/lib/analytics";
-
-export type VitaminInfoMap = Record<string, { en: VitaminDetail; ru: VitaminDetail }>;
-
-type Props = {
-  /** Все витамины/минералы, собранные на сервере через getVitaminDetail (см. page.tsx). */
-  vitamins: VitaminInfoMap;
-};
+import { getVitaminDetail } from "@/lib/details";
 
 type Tab = "deficiency" | "overdose";
 
@@ -29,7 +23,7 @@ const getBadgeText = (title: string) => {
   return stripped.charAt(0).toUpperCase() + stripped.charAt(1).toLowerCase();
 };
 
-const VitaminInfoClient = ({ vitamins }: Props) => {
+const VitaminInfoClient = () => {
   const t = useTranslations("VitaminInfo");
   const locale = useLocale();
   const router = useRouter();
@@ -45,15 +39,37 @@ const VitaminInfoClient = ({ vitamins }: Props) => {
     setActiveTab("deficiency");
   }, [slug]);
 
-  const entry = Object.prototype.hasOwnProperty.call(vitamins, slug) ? vitamins[slug] : null;
-  const vitamin = entry ? (locale === "ru" ? entry.ru : entry.en) : null;
+  // Статья из базы: key — для какого slug/языка она загружена (null — ещё грузится)
+  const [loaded, setLoaded] = useState<{ key: string; vitamin: VitaminDetail | null } | null>(null);
+  const key = `${locale}/${slug}`;
+
+  useEffect(() => {
+    let cancelled = false;
+    getVitaminDetail(slug, locale)
+      .catch((e) => {
+        console.error(`Не удалось загрузить статью "${slug}":`, e);
+        return null;
+      })
+      .then((vitamin) => {
+        if (!cancelled) setLoaded({ key, vitamin });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [slug, locale, key]);
+
+  const ready = loaded?.key === key;
+  const vitamin = ready ? loaded.vitamin : null;
 
   // Аналитика: просмотр страницы витамина/минерала (или "не найдено" — нет данных по этому slug)
-  const found = entry !== null;
+  const found = vitamin !== null;
+  // (один раз на slug — повторная загрузка после смены языка событие не дублирует)
+  const trackedSlug = useRef<string | null>(null);
   useEffect(() => {
-    if (!slug) return;
+    if (!slug || !ready || trackedSlug.current === slug) return;
+    trackedSlug.current = slug;
     track(found ? AnalyticsEvent.VitaminInfoOpen : AnalyticsEvent.VitaminInfoNotFound, { slug });
-  }, [slug, found]);
+  }, [slug, found, ready]);
 
   const handleTabSelect = (tab: Tab) => {
     if (tab !== activeTab) {
@@ -94,7 +110,7 @@ const VitaminInfoClient = ({ vitamins }: Props) => {
 
       <div className={styles["content-container"]}>
         <div className={styles["content"]}>
-          {!vitamin && (
+          {ready && !vitamin && (
             <p className={styles["status"]}>
               {isRu ? "Информация не найдена" : "Information not found"}
             </p>
@@ -151,4 +167,4 @@ const VitaminInfoClient = ({ vitamins }: Props) => {
   );
 };
 
-export default VitaminInfoClient;
+export default VitaminInfoClient;

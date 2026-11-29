@@ -16,6 +16,7 @@ import { LocalNotifications, type LocalNotificationSchema } from "@capacitor/loc
 import { format } from "date-fns";
 import { getDiaryEntriesByDate } from "./diary";
 import { isReminderPlatform } from "./waterReminders";
+import { loadProductNames as queryProductNames } from "@/lib/catalog/catalogQueries";
 
 // ---------- Настройки ----------
 
@@ -92,16 +93,13 @@ const MAX_NAMES = 3;
 
 const namesCache = new Map<string, Map<number, string>>();
 
-// Динамический import: тяжёлый JSON с продуктами грузится только когда реально нужен
+// Названия читаются из справочной базы каталога только когда реально нужны
 async function loadProductNames(locale: string): Promise<Map<number, string>> {
   const key = locale === "ru" ? "ru" : "en";
   const cached = namesCache.get(key);
   if (cached) return cached;
 
-  const mod =
-    key === "ru" ? await import("@/data/ru/products.json") : await import("@/data/en/products.json");
-  const list = ((mod as { default?: unknown }).default ?? mod) as { id: number; name: string }[];
-  const map = new Map<number, string>(list.map((p) => [p.id, p.name]));
+  const map = await queryProductNames(key);
   namesCache.set(key, map);
   return map;
 }
@@ -184,4 +182,4 @@ let queue: Promise<void> = Promise.resolve();
 export function syncMealReminders(texts: MealReminderTexts): Promise<void> {
   queue = queue.then(() => doSync(texts)).catch((e) => console.warn("meal reminders sync:", e));
   return queue;
-}
+}

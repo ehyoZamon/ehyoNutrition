@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 
 import styles from "./VitaminDetailSheet.module.css";
 import BodyPortal from "@/components/BodyPortal";
+import { loadVitaminDRI as loadSharedVitaminDRI } from "@/lib/nutritionDRI";
 
 type DRIGroupKey = "Children" | "Male" | "Female";
 
@@ -40,15 +41,13 @@ type Props = {
   onClose: () => void;
 };
 
-// vitaminDRI.json is ONE file, identical for every locale (only the group /
-// age labels are translated, via the "Vitamins.dri" messages namespace) —
-// so unlike ProductDetailSheet we don't need a per-locale, per-slug import,
-// just a single dynamic import that webpack code-splits into its own chunk.
-// It only fetches once; the browser module cache makes every later open of
-// any vitamin instant.
+// DRI data is identical for every locale (only the group / age labels are
+// translated, via the "Vitamins.dri" messages namespace). It lives in the
+// vitamin_dri table of the catalog SQLite DB and is loaded once through the
+// shared, cached loader from lib/nutritionDRI — every later open of any
+// vitamin is instant.
 async function loadVitaminDRI(): Promise<Record<string, DRIEntry>> {
-  const mod = await import("@/data/en/vitaminDRI.json");
-  return (mod.default ?? mod) as unknown as Record<string, DRIEntry>;
+  return (await loadSharedVitaminDRI()) as unknown as Record<string, DRIEntry>;
 }
 
 // Fixed display order — the JSON's own key casing ("Male"/"Female") is kept
@@ -300,4 +299,4 @@ const VitaminDetailSheet = ({ slug, basicInfo, onClose }: Props) => {
   );
 };
 
-export default VitaminDetailSheet;
+export default VitaminDetailSheet;

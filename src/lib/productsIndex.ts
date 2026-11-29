@@ -1,12 +1,13 @@
 // lib/productsIndex.ts
-// Общий каталог продуктов для AddFoodSheet и страницы products.
+// Общий каталог продуктов для AddFoodSheet, страницы products, дневника и статистики.
 //
-// JSON грузится динамически (отдельным чанком) и только для нужной локали, а не
-// статическим import: иначе ~6000 продуктов × 2 локали попадают в основной бандл.
-// Промис кешируется на модульном уровне — AddFoodSheet и страница products
-// используют один и тот же индекс, файл читается и обрабатывается один раз.
+// Каталог читается из справочной SQLite-базы (lib/catalog) только для нужной
+// локали. Промис кешируется на модульном уровне — все экраны используют один и
+// тот же индекс, база читается и обрабатывается один раз за сессию.
 
+import { useEffect, useState } from "react";
 import { getCustomFoodsVersion, loadCustomFoods } from "@/lib/customFoods";
+import { loadCatalogProducts } from "@/lib/catalog/catalogQueries";
 
 export type CatalogProduct = {
   id: number;
@@ -40,16 +41,12 @@ const normalize = (s: string) => s.toLowerCase().replace(/ё/g, "е");
 
 const cache = new Map<string, Promise<ProductIndex>>();
 
-// Чистый каталог (products.json) — грузится и обрабатывается один раз на локаль.
-function loadCatalogIndex(locale: string): Promise<ProductIndex> {
+// Чистый каталог (без своих блюд) — грузится и обрабатывается один раз на локаль.
+export function loadCatalogIndex(locale: string): Promise<ProductIndex> {
+  locale = locale === "ru" ? "ru" : "en";
   let cached = cache.get(locale);
   if (!cached) {
-    cached = (
-      locale === "ru"
-        ? import("@/data/ru/products.json")
-        : import("@/data/en/products.json")
-    ).then((mod) => {
-      const all = mod.default as unknown as CatalogProduct[];
+    cached = loadCatalogProducts(locale).then((all) => {
       const bySlug = new Map<string, CatalogProduct>();
       // lowercase и slug считаем один раз, а не при каждом нажатии клавиши / рендере
       const entries = all.map((product) => {
@@ -151,4 +148,26 @@ export function loadProductsIndex(locale: string): Promise<ProductIndex> {
   // при ошибке загрузки каталога не кешируем, чтобы можно было повторить
   promise.catch(() => mergedCache.delete(locale));
   return promise;
+}
+/**
+ * Весь каталог (без своих блюд) для экранов, которым нужна карта id -> продукт
+ * (дневник, статистика). null — пока каталог грузится.
+ */
+export function useCatalogProducts(locale: string): CatalogProduct[] | null {
+  const [state, setState] = useState<{ locale: string; all: CatalogProduct[] } | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    loadCatalogIndex(locale)
+      .then((index) => {
+        if (!cancelled) setState({ locale, all: index.all });
+      })
+      .catch((e) => console.error("Не удалось загрузить каталог продуктов:", e));
+    return () => {
+      cancelled = true;
+    };
+  }, [locale]);
+
+  // после смены языка не отдаём список на старом языке
+  return state && state.locale === locale ? state.all : null;
 }

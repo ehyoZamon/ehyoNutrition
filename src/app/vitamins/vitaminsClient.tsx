@@ -9,54 +9,40 @@ import styles from "./vitamins.module.css";
 import VitaminDetailSheet from "@/components/VitaminDetailSheet/VitaminDetailSheet";
 
 import BottomNav from "@/components/bottomNav/BottomNav";
-
-// Типизация структуры объекта витамина
-type VitaminItem = {
-  id: number;
-  name: string;
-  category: string;
-  group: string;
-  dailyValue: number | string;
-  unit: string;
-  benefit: string;
-  image: string;
-  link: string;
-  organs?: string[];
-};
-
-type Props = {
-  vitaminsEn: VitaminItem[];
-  vitaminsRu: VitaminItem[];
-};
+import { loadVitamins, type VitaminItem } from "@/lib/details";
 
 // Slug из ссылки вида "/vitamininfo/vitamin-c" -> "vitamin-c".
 // Именно под такими ключами хранятся данные в vitaminDRI.json.
 const getSlug = (link: string) => link.substring(link.lastIndexOf("/") + 1);
 
-const VitaminsClient = ({ vitaminsEn, vitaminsRu }: Props) => {
+const VitaminsClient = () => {
   const t = useTranslations("Vitamins"); // Используем пространство имен из локализации интерфейса
   const navBar=useTranslations("navBar");
   const locale = useLocale(); // Опознаем текущий язык ('ru' или 'en')
 
-  // Автоматически подбираем базовый массив данных на основе выбранного языка
-  const currentData = useMemo(() => {
-    return locale === "ru" ? vitaminsRu : vitaminsEn;
-  }, [locale, vitaminsEn, vitaminsRu]);
-
   const [search, setSearch] = useState("");
-  const [vitamins, setVitamins] = useState<VitaminItem[]>(currentData);
+  const [vitamins, setVitamins] = useState<VitaminItem[]>([]);
+  // false, пока список грузится из базы — чтобы не мигало «ничего не найдено»
+  const [loaded, setLoaded] = useState(false);
 
   // slug of the vitamin whose DRI sheet is currently open, if any
   const [openedSlug, setOpenedSlug] = useState<string | null>(null);
 
-  // Синхронизируем состояние витаминов, если язык изменился на лету
+  // Список для текущего языка (перечитывается, если язык изменился на лету)
   useEffect(() => {
-    setVitamins(
-      currentData.map((vitamin) => ({
-        ...vitamin,
-      }))
-    );
-  }, [currentData]);
+    let cancelled = false;
+    loadVitamins(locale)
+      .then((list) => {
+        if (!cancelled) setVitamins(list);
+      })
+      .catch((e) => console.error("Не удалось загрузить список витаминов:", e))
+      .finally(() => {
+        if (!cancelled) setLoaded(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [locale]);
 
 
   const filteredVitamins = useMemo(() => {
@@ -149,7 +135,7 @@ const VitaminsClient = ({ vitaminsEn, vitaminsRu }: Props) => {
             </div>
           ))}
 
-          {filteredVitamins.length === 0 && (
+          {loaded && filteredVitamins.length === 0 && (
             <div className={styles["empty-state"]}>
               <Image
                 src="/nothing-found.svg"
