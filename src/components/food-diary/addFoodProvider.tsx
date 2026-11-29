@@ -10,15 +10,22 @@ import {
   type ReactNode,
 } from "react";
 import { format } from "date-fns";
-import AddFoodSheet, { DiaryProduct } from "@/components/food-diary/addFoodSheet";
-import QuantitySheet from "@/components/food-diary/quantitySheet";
-import CreateFoodSheet from "@/components/food-diary/createFoodSheet";
+import dynamic from "next/dynamic";
+import type { DiaryProduct } from "@/components/food-diary/addFoodSheet";
 import BodyPortal from "@/components/BodyPortal";
 import { addDiaryEntry } from "@/lib/diary";
 import { getUserProfile, UserProfile } from "@/lib/userProfile";
 import { useBackHandler } from "@/lib/backHandler";
 import { AnalyticsEvent, track } from "@/lib/analytics";
 import { isNavigationSettling } from "@/components/pageTransition/PageTransition";
+
+// Шторки провайдера живут в корневом layout — без ленивой загрузки их код
+// (поиск, создание блюда, количество) попадал бы в стартовый бандл всего
+// приложения. Компоненты всегда смонтированы (open=false -> null), поэтому чанки
+// подгружаются сразу после старта, но уже не задерживают первый экран.
+const AddFoodSheet = dynamic(() => import("@/components/food-diary/addFoodSheet"), { ssr: false });
+const CreateFoodSheet = dynamic(() => import("@/components/food-diary/createFoodSheet"), { ssr: false });
+const QuantitySheet = dynamic(() => import("@/components/food-diary/quantitySheet"), { ssr: false });
 
 // "uncategorized" is never chosen by the user directly — it's only the
 // fallback stored on an entry auto-added between 22:00–04:59 while on
@@ -202,7 +209,7 @@ export default function AddFoodProvider({ children }: { children: ReactNode }) {
           onClose={() => setIsAddSheetOpen(false)}
           onSelectProduct={handleSelectProduct}
           onCreateFood={handleCreateFoodOpen}
-          onEditCustom={(product) => editCustomFood(product.id)}
+          onEditCustom={(product: DiaryProduct) => editCustomFood(product.id)}
         />
 
         <CreateFoodSheet

@@ -18,22 +18,31 @@ import { getUserProfile, type UserProfile } from "@/lib/userProfile";
 import styles from "./products.module.css";
 import {
   getSlug,
-  loadProductsIndex,
-  searchProducts,
+  loadCatalogCategories,
+  takeLoaded,
+  useProductSearch,
   type CatalogProduct,
-  type ProductIndex,
+  type SearchHit,
 } from "@/lib/productsIndex";
-import ProductDetailSheet from "@/components/ProductDetailSheet/ProductDetailSheet";
+import dynamic from "next/dynamic";
+import { useIdlePreload } from "@/lib/idlePreload";
 import ProductMacros from "@/components/productMacros/ProductMacros";
 import { useCategoryName } from "@/lib/categoryName";
 import NutritionStars from "@/components/nutritionStars/NutritionStars";
 import { AnalyticsEvent, track } from "@/lib/analytics";
-import { CUSTOM_CATEGORY, customCategoryLabel, useCustomFoodsVersion } from "@/lib/customFoods";
+import { CUSTOM_CATEGORY, customCategoryLabel } from "@/lib/customFoods";
 import { useAddFood } from "@/components/food-diary/addFoodProvider";
 import CustomFoodEditButton from "@/components/food-diary/customFoodEditButton";
 
 /** Сколько продуктов дорисовываем за один раз при прокрутке. */
 const PAGE_SIZE = 100;
+
+// Шторка состава продукта открывается по нажатию — код грузится отдельным чанком
+// (заранее, в простое после отрисовки списка, см. useIdlePreload ниже).
+const loadProductDetailSheet = () => import("@/components/ProductDetailSheet/ProductDetailSheet");
+const ProductDetailSheet = dynamic(() => import("@/components/ProductDetailSheet/ProductDetailSheet"), {
+  ssr: false,
+});
 
 // memo: при подгрузке следующих 100 перерисовываются только новые строки,
 // а не весь список.
@@ -98,18 +107,16 @@ const ProductsClient = () => {
   const locale = useLocale();
   const { editCustomFood } = useAddFood();
   const editLabel = t.has("edit") ? t("edit") : locale === "ru" ? "Изменить" : "Edit";
-  // Свои блюда лежат в индексе как отдельная "категория" (см. lib/productsIndex.ts)
+  // Свои блюда идут в поиске как отдельная "категория" (см. lib/productsIndex.ts)
   const categoryName = useCallback(
     (category: string) =>
       category === CUSTOM_CATEGORY ? customCategoryLabel(locale) : catalogCategoryName(category),
     [catalogCategoryName, locale]
   );
-  // Меняется после создания блюда / импорта бэкапа — индекс грузим заново
-  const customVersion = useCustomFoodsVersion();
+  useIdlePreload([loadProductDetailSheet]);
 
   const [search, setSearch] = useState("");
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
-  const [loaded, setLoaded] = useState<{ locale: string; index: ProductIndex } | null>(null);
   // категория, выбранная в горизонтальном меню под поиском (null = «Все»)
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
 
@@ -127,46 +134,46 @@ const ProductsClient = () => {
   const contentRef = useRef<HTMLDivElement>(null);
   const sentinelRef = useRef<HTMLDivElement>(null);
 
-  // Индекс нужен только для текущей локали; если локаль сменилась — старый не используем.
-  const index = loaded?.locale === locale ? loaded.index : null;
+  // useDeferredValue: ввод в поле остаётся отзывчивым, поиск идёт с низким приоритетом
+  const deferredSearch = useDeferredValue(search);
 
+  // Категории каталога (по убыванию числа продуктов) — один лёгкий SQL-запрос
+  const [catalogCategories, setCatalogCategories] = useState<string[] | null>(null);
   useEffect(() => {
     let cancelled = false;
-    loadProductsIndex(locale)
-      .then((idx) => {
-        if (cancelled) return;
-        setLoaded((prev) => (prev?.index === idx ? prev : { locale, index: idx }));
+    loadCatalogCategories()
+      .then((list) => {
+        if (!cancelled) setCatalogCategories(list);
       })
-      .catch((e) => console.error("Не удалось загрузить продукты:", e));
+      .catch((e) => console.error("Не удалось загрузить категории:", e));
     return () => {
       cancelled = true;
     };
-  }, [locale, customVersion]);
+  }, []);
 
-  // useDeferredValue: ввод в поле остаётся отзывчивым, тяжёлая фильтрация идёт с низким приоритетом
-  const deferredSearch = useDeferredValue(search);
+  // Выбранная категория (проверяется по списку ниже, после загрузки своих блюд)
+  const requestedCategories = useMemo(
+    () => (selectedCategory ? [selectedCategory] : null),
+    [selectedCategory]
+  );
 
-  // Категории для меню: из каталога, по убыванию числа продуктов
+  // Поиск в SQLite; полные данные грузятся только для видимых visibleCount строк
+  const { hits, products, customFoods } = useProductSearch({
+    locale,
+    query: deferredSearch,
+    categories: requestedCategories,
+    visibleCount,
+  });
+
+  // Меню: "Моя еда" (если есть свои блюда) — первым чипом, затем категории каталога
   const categoryOptions = useMemo(() => {
-    if (!index) return [];
-    const counts = new Map<string, number>();
-    for (const p of index.all) {
-      counts.set(p.category, (counts.get(p.category) ?? 0) + 1);
-    }
-    const sorted = Array.from(counts.entries())
-      .sort((a, b) => b[1] - a[1])
-      .map(([category]) => category);
-    // "Моя еда" — первым чипом
-    return sorted.includes(CUSTOM_CATEGORY)
-      ? [CUSTOM_CATEGORY, ...sorted.filter((c) => c !== CUSTOM_CATEGORY)]
-      : sorted;
-  }, [index]);
+    if (!catalogCategories) return [];
+    return customFoods.length > 0 ? [CUSTOM_CATEGORY, ...catalogCategories] : catalogCategories;
+  }, [catalogCategories, customFoods.length]);
 
-  // Выбранная категория действительна, только если она есть в текущем списке (например, после смены языка)
+  // Выбранная категория действительна, только если она есть в текущем списке
   const activeChip =
     selectedCategory && categoryOptions.includes(selectedCategory) ? selectedCategory : null;
-
-  const effectiveCategories = useMemo(() => (activeChip ? [activeChip] : null), [activeChip]);
 
   // повторный клик по активной категории сбрасывает выбор
   const handleChipClick = useCallback((category: string | null, el: HTMLElement) => {
@@ -175,46 +182,55 @@ const ProductsClient = () => {
     el.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
   }, []);
 
-  // Фильтр + поиск + группировка по категориям (порядок групп — по первому появлению)
-  const groups = useMemo(() => {
-    if (!index) return [];
-    const filtered = searchProducts(index, deferredSearch, effectiveCategories);
-    const map = new Map<string, CatalogProduct[]>();
-    for (const product of filtered) {
-      let arr = map.get(product.category);
+  // Выбрали категорию, которой нет в меню (например, "Моя еда" после удаления
+  // всех блюд) — показываем все продукты, как раньше
+  const effectiveHits = activeChip || !selectedCategory ? hits : null;
+  useEffect(() => {
+    // hits !== null — свои блюда уже загружены, список чипов окончательный
+    if (selectedCategory && catalogCategories && hits && !activeChip) setSelectedCategory(null);
+  }, [selectedCategory, catalogCategories, hits, activeChip]);
+
+  // Группировка по категориям (порядок групп — по первому появлению в выдаче).
+  // Работает с лёгкими попаданиями { id, category }, без полных данных продуктов.
+  const groupedHits = useMemo(() => {
+    if (!effectiveHits) return null;
+    const map = new Map<string, SearchHit[]>();
+    for (const hit of effectiveHits) {
+      let arr = map.get(hit.category);
       if (!arr) {
         arr = [];
-        map.set(product.category, arr);
+        map.set(hit.category, arr);
       }
-      arr.push(product);
+      arr.push(hit);
     }
-    return Array.from(map.entries());
-  }, [index, deferredSearch, effectiveCategories]);
+    return Array.from(map.values()).flat();
+  }, [effectiveHits]);
 
-  const total = useMemo(() => groups.reduce((sum, [, items]) => sum + items.length, 0), [groups]);
+  const total = groupedHits?.length ?? 0;
 
-  // Показываем только первые visibleCount продуктов (по порядку групп);
-  // заголовок категории выводится один раз, следующая порция продолжает ту же группу.
+  // Показываем первые visibleCount продуктов (по порядку групп), у которых уже есть
+  // данные; заголовок категории выводится один раз, следующая порция продолжает ту же группу.
   const visibleGroups = useMemo(() => {
-    let left = visibleCount;
+    if (!groupedHits) return [];
     const out: [string, CatalogProduct[]][] = [];
-    for (const [category, items] of groups) {
-      if (left <= 0) break;
-      const slice = items.length <= left ? items : items.slice(0, left);
-      out.push([category, slice]);
-      left -= slice.length;
+    for (const product of takeLoaded(groupedHits, products, visibleCount)) {
+      const last = out[out.length - 1];
+      if (last && last[0] === product.category) last[1].push(product);
+      else out.push([product.category, [product]]);
     }
     return out;
-  }, [groups, visibleCount]);
+  }, [groupedHits, products, visibleCount]);
 
-  const hasMore = visibleCount < total;
+  const shown = useMemo(() => visibleGroups.reduce((sum, [, items]) => sum + items.length, 0), [visibleGroups]);
+  // следующую порцию просим, только когда текущая уже дорисована
+  const hasMore = shown === Math.min(visibleCount, total) && visibleCount < total;
 
   // Аналитика поиска: шлём после паузы в наборе, один раз на запрос.
   // Текст запроса не отправляем — только длину и число найденных продуктов.
   const lastTrackedSearch = useRef("");
   useEffect(() => {
     const q = deferredSearch.trim();
-    if (!index || q.length < 2 || q === lastTrackedSearch.current) return;
+    if (!groupedHits || q.length < 2 || q === lastTrackedSearch.current) return;
     const id = setTimeout(() => {
       lastTrackedSearch.current = q;
       track(AnalyticsEvent.SearchProducts, {
@@ -224,13 +240,13 @@ const ProductsClient = () => {
       });
     }, 800);
     return () => clearTimeout(id);
-  }, [deferredSearch, index, total]);
+  }, [deferredSearch, groupedHits, total]);
 
   // Новый запрос / категория / язык -> снова первые 100 и прокрутка наверх
   useEffect(() => {
     setVisibleCount(PAGE_SIZE);
     contentRef.current?.scrollTo({ top: 0 });
-  }, [deferredSearch, activeChip, index]);
+  }, [deferredSearch, activeChip, locale]);
 
   // Lazy loading: когда маркер в конце списка подходит к экрану — показываем ещё 100
   useEffect(() => {
@@ -256,7 +272,11 @@ const ProductsClient = () => {
     track(AnalyticsEvent.ProductSheetOpen, { slug });
   }, []);
 
-  const openedProduct = openedSlug && index ? index.bySlug.get(openedSlug) : undefined;
+  const openedProduct = useMemo(() => {
+    if (!openedSlug) return undefined;
+    for (const p of products.values()) if (getSlug(p.link) === openedSlug) return p;
+    return undefined;
+  }, [openedSlug, products]);
   const caloriesLabel = t("calories");
 
   return (
@@ -275,7 +295,7 @@ const ProductsClient = () => {
         </div>
 
         {/* 🏷️ Меню категорий */}
-        {index && categoryOptions.length > 1 && (
+        {categoryOptions.length > 1 && (
           <div className={styles["organs-scroll"]}>
             <button
               type="button"
@@ -303,7 +323,7 @@ const ProductsClient = () => {
       {/* 📦 Контент */}
       <div className={styles["content-container"]} ref={contentRef}>
         <div className={styles["content"]}>
-          {!index ? null : visibleGroups.length > 0 ? (
+          {!groupedHits || (total > 0 && shown === 0) ? null : visibleGroups.length > 0 ? (
             <>
               {visibleGroups.map(([category, items]) => (
                 <div key={category} className={styles["category-group"]}>

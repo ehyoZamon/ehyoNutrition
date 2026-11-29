@@ -47,18 +47,6 @@ function toCatalogProduct(r: ProductRow): CatalogProduct {
 const PRODUCT_COLUMNS = `p.id, p.slug, n.name, p.category, p.calories, p.image, p.source,
   p.nutrition_percentile, p.nutrition_stars`;
 
-/** Весь каталог для локали — в исходном порядке products.json. */
-export async function loadCatalogProducts(locale: string): Promise<CatalogProduct[]> {
-  const rows = await catalogQuery<ProductRow>(
-    `SELECT ${PRODUCT_COLUMNS}
-       FROM products p
-       JOIN product_names n ON n.product_id = p.id AND n.locale = ?
-      ORDER BY p.sort_order`,
-    [toCatalogLocale(locale)]
-  );
-  return rows.map(toCatalogProduct);
-}
-
 /** Только нужные продукты по id (например, записи дневника за день). */
 export async function loadCatalogProductsByIds(
   locale: string,
@@ -76,13 +64,85 @@ export async function loadCatalogProductsByIds(
   return new Map(rows.map((r) => [r.id, toCatalogProduct(r)]));
 }
 
-/** id -> название (для текстов напоминаний). */
-export async function loadProductNames(locale: string): Promise<Map<number, string>> {
-  const rows = await catalogQuery<{ id: number; name: string }>(
-    `SELECT product_id AS id, name FROM product_names WHERE locale = ?`,
+/** Продукты по slug (недавние в AddFoodSheet, состав своего блюда, картинка карточки). */
+export async function loadCatalogProductsBySlugs(
+  locale: string,
+  slugs: Iterable<string>
+): Promise<Map<string, CatalogProduct>> {
+  const unique = Array.from(new Set(slugs));
+  const rows = await catalogQueryIn<ProductRow>(
+    `SELECT ${PRODUCT_COLUMNS}
+       FROM products p
+       JOIN product_names n ON n.product_id = p.id AND n.locale = ?
+      WHERE p.slug IN ({in})`,
+    unique,
     [toCatalogLocale(locale)]
   );
-  return new Map(rows.map((r) => [r.id, r.name]));
+  return new Map(rows.map((r) => [r.slug, toCatalogProduct(r)]));
+}
+
+// ---------------------------------------------------------------------------
+// Поиск. Возвращает только id + категорию + ранг (лёгкие строки), а полные
+// данные продуктов экраны догружают порциями по id — для видимой части списка.
+// ---------------------------------------------------------------------------
+export type CatalogHit = { id: number; category: string; rank: number };
+
+/** Весь каталог в исходном порядке (пустой запрос). */
+export async function queryAllCatalogHits(): Promise<CatalogHit[]> {
+  return catalogQuery<CatalogHit>(`SELECT id, category, 0 AS rank FROM products ORDER BY sort_order`);
+}
+
+/**
+ * Все слова запроса (tokens — уже нормализованы: нижний регистр, ё -> е) должны
+ * встретиться в названии или категории. rank: 0 — название начинается с первого
+ * слова, 1 — все слова в названии, 2 — совпадение и по категории. Внутри ранга —
+ * исходный порядок каталога. Ровно та же логика, что была в searchProducts().
+ *
+ * Результат приходит одной строкой "id:rank:sort,id:rank:sort,..." — через мост
+ * Capacitor это в несколько раз меньше, чем тысячи объектов (запрос из одной буквы
+ * находит почти весь каталог). Сортировка — в JS, по rank и sort.
+ */
+export async function querySearchHits(
+  locale: string,
+  tokens: readonly string[],
+  categories?: readonly string[] | null
+): Promise<{ id: number; rank: number }[]> {
+  if (tokens.length === 0) throw new Error("querySearchHits: пустой запрос");
+  if (categories && categories.length === 0) return [];
+  const hay = `(n.name_search || ' ' || lower(p.category))`;
+  const inName = tokens.map(() => `instr(n.name_search, ?) > 0`).join(" AND ");
+  const inHay = tokens.map(() => `instr(${hay}, ?) > 0`).join(" AND ");
+  const byCategory =
+    categories && categories.length > 0 ? `AND p.category IN (${categories.map(() => "?").join(", ")})` : "";
+
+  const rows = await catalogQuery<{ packed: string | null }>(
+    `SELECT group_concat(id || ':' || rank || ':' || sort_order) AS packed FROM (
+       SELECT p.id, p.sort_order,
+              CASE WHEN substr(n.name_search, 1, ?) = ? THEN 0
+                   WHEN ${inName} THEN 1
+                   ELSE 2 END AS rank
+         FROM products p
+         JOIN product_names n ON n.product_id = p.id AND n.locale = ?
+        WHERE ${inHay} ${byCategory}
+     )`,
+    [tokens[0].length, tokens[0], ...tokens, toCatalogLocale(locale), ...tokens, ...(categories ?? [])]
+  );
+
+  const packed = rows[0]?.packed;
+  if (!packed) return [];
+  const parsed = packed.split(",").map((part) => {
+    const [id, rank, sort] = part.split(":");
+    return { id: Number(id), rank: Number(rank), sort: Number(sort) };
+  });
+  parsed.sort((x, y) => x.rank - y.rank || x.sort - y.sort);
+  return parsed.map(({ id, rank }) => ({ id, rank }));
+}
+
+/** Категории каталога по убыванию числа продуктов (при равенстве — по первому появлению). */
+export async function queryCategoryCounts(): Promise<{ category: string; cnt: number }[]> {
+  return catalogQuery<{ category: string; cnt: number }>(
+    `SELECT category, COUNT(*) AS cnt FROM products GROUP BY category ORDER BY cnt DESC, MIN(sort_order)`
+  );
 }
 
 // ---------------------------------------------------------------------------

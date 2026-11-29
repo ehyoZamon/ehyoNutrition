@@ -16,7 +16,7 @@ import { LocalNotifications, type LocalNotificationSchema } from "@capacitor/loc
 import { format } from "date-fns";
 import { getDiaryEntriesByDate } from "./diary";
 import { isReminderPlatform } from "./waterReminders";
-import { loadProductNames as queryProductNames } from "@/lib/catalog/catalogQueries";
+import { getCatalogProductsByIds } from "@/lib/productsIndex";
 
 // ---------- Настройки ----------
 
@@ -91,17 +91,10 @@ const ID_RANGE = 100;
 const MIN_LEAD_MS = 20_000;
 const MAX_NAMES = 3;
 
-const namesCache = new Map<string, Map<number, string>>();
-
-// Названия читаются из справочной базы каталога только когда реально нужны
-async function loadProductNames(locale: string): Promise<Map<number, string>> {
-  const key = locale === "ru" ? "ru" : "en";
-  const cached = namesCache.get(key);
-  if (cached) return cached;
-
-  const map = await queryProductNames(key);
-  namesCache.set(key, map);
-  return map;
+// Названия только запланированных продуктов — одним запросом к базе каталога
+async function loadProductNames(locale: string, ids: number[]): Promise<Map<number, string>> {
+  const products = await getCatalogProductsByIds(locale, ids);
+  return new Map(Array.from(products, ([id, p]) => [id, p.name]));
 }
 
 async function cancelOwnNotifications() {
@@ -130,7 +123,7 @@ async function doSync(texts: MealReminderTexts) {
   if (planned.length === 0) return;
 
   const now = Date.now();
-  const names = await loadProductNames(texts.locale);
+  const names = await loadProductNames(texts.locale, planned.map((r) => r.product_id));
   const batch: LocalNotificationSchema[] = [];
 
   MEAL_KEYS.forEach((meal, idx) => {

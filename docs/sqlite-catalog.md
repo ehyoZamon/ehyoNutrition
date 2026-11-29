@@ -8,7 +8,7 @@ SQLite-базу **`catalog`**. Пользовательские данные (д
 
 | Было (JSON) | Стало (таблица) | Кто читает |
 |---|---|---|
-| `src/data/{en,ru}/products.json` | `products` + `product_names` | `lib/productsIndex.ts` |
+| `src/data/{en,ru}/products.json` | `products` + `product_names` | `lib/productsIndex.ts` (поиск, продукты по id/slug) |
 | `public/data/en/productDetails/<slug>.json` | `product_details` + `nutrient_defs` + `product_nutrients` | `lib/productDetail.ts` |
 | `public/data/{en,ru}/productInfo(-packed)` | `product_info` | `lib/productInfoShards.ts` |
 | `public/data/topProducts.json` | `top_products` | `lib/dailyValue.ts` |
@@ -16,24 +16,39 @@ SQLite-базу **`catalog`**. Пользовательские данные (д
 | `src/data/{en,ru}/vitaminDetails.json` | `vitamin_details` | `lib/details.ts` → `getVitaminDetail` |
 | `src/data/en/vitaminDRI.json` | `vitamin_dri` | `lib/nutritionDRI.ts` → `loadVitaminDRI` |
 
-Публичные функции (`loadProductsIndex`, `loadProductDetail(s)`, `loadProductInfo`,
-`loadVitaminDRI`, `getTopProductsForNutrient`) сохранили сигнатуры и возвращают
+Функции `loadProductDetail(s)`, `loadProductInfo`, `loadVitaminDRI` сохранили сигнатуры и возвращают
 объекты той же формы, что и JSON (проверено сравнением на всех записях).
-Асинхронными стали только `getVitaminDetail` (раньше читалась при сборке страницы)
-и список витаминов.
+Асинхронными стали `getVitaminDetail` (раньше читалась при сборке страницы)
+и список витаминов. `loadProductsIndex` заменён на `useProductSearch` /
+`getCatalogProductsByIds` / `getCatalogProductsBySlugs`, а `getTopProductsForNutrient`
+больше не принимает каталог — продукты берёт из базы сам.
 
 Остались JSON: `messages/*.json` (переводы интерфейса), `src/data/categories.json`,
 `src/data/organs.ts` — маленькие и нужны синхронно.
 
 ## Где выигрыш
 
-* `foodDiaryClient` и `statisticsClient` больше не импортируют `products.json` обеих
-  локалей (~4 МБ) в бандл страницы — каталог читается из базы один раз за сессию.
+* Весь каталог (~6000 продуктов) в память больше не грузится нигде:
+  * **дневник** берёт из базы только продукты записей выбранного дня (один запрос);
+  * **статистика** — только продукты, встречающиеся в периоде;
+  * **поиск** («Добавить еду», «Продукты») выполняется в SQLite и возвращает лёгкие
+    попадания `id:ранг:порядок` одной строкой; полные данные (название, картинка,
+    калории) догружаются по 100 штук — только для видимой части списка. Порядок
+    выдачи тот же, что у прежнего поиска в памяти (проверено на 800+ комбинациях
+    запросов, категорий и своих блюд);
+  * «богатые источники» нутриента загружают только продукты из своего топа.
+* **Статистика за 7/30 дней**: записи дневника и вода — по одному запросу за весь
+  период (`getDiaryEntriesInRange`, `getWaterInRange`) вместо двух запросов на каждый
+  день; витамины/минералы за текущий и прошлый период — так же.
+* **Ленивая загрузка** (`next/dynamic`): шторки «Добавить еду», «Создать блюдо»,
+  «Количество», разбивка нутриента, карточки продукта и витамина, графики recharts
+  вынесены в отдельные чанки и не задерживают первый показ экранов. Карточки
+  продукта/витамина подгружаются заранее, когда приложение простаивает
+  (`lib/idlePreload.ts`).
 * Страница `/vitamins/vitaminInfo` больше не содержит все статьи на двух языках
   (~900 КБ) — читается одна статья по `?slug=`.
 * Детали продуктов: вместо `fetch` на каждый продукт — один SQL-запрос на пачку
   (запросы одного тика склеиваются в `WHERE slug IN (...)`).
-* Карточки и топ продуктов — без 1024 шардов и отдельного `fetch`.
 
 ## Сборка
 
@@ -78,8 +93,7 @@ node scripts/build-catalog-db.mjs --force   # пересобрать в любо
 * **Web (`npm run dev`).** jeep-sqlite держит базу в памяти и в IndexedDB; первая загрузка
   копирует её целиком. jeep-sqlite ищет `assets/databases/databases.json` относительно
   текущего URL — при первом запуске открывайте приложение с корня (`/`).
-* Поиск продуктов пока остаётся в памяти (как раньше); при необходимости его можно
-  перевести на SQL по колонке `product_names.name_search` (уже нормализована: нижний
-  регистр, ё → е).
+* Поиск идёт по колонке `product_names.name_search` (нижний регистр, ё → е — та же
+  нормализация, что и в запросе) через `instr()`; FTS-индекс не используется.
 * В `ru/products.json` у продукта id=186 нет поля `source` (в `en` — `USDA`);
   скрипт берёт заполненное значение и пишет предупреждение.

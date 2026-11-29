@@ -15,14 +15,14 @@ import styles from "./addFoodSheet.module.css";
 import ProductMacros from "@/components/productMacros/ProductMacros";
 import {
   getSlug,
-  loadProductsIndex,
-  searchProducts,
+  prefetchProductSearch,
+  takeLoaded,
+  useProductSearch,
   type CatalogProduct,
-  type ProductIndex,
 } from "@/lib/productsIndex";
 import { getRecentSlugs } from "@/lib/recentProducts";
 import NutritionStars from "@/components/nutritionStars/NutritionStars";
-import { CUSTOM_CATEGORY, useCustomFoodsVersion } from "@/lib/customFoods";
+import { CUSTOM_CATEGORY } from "@/lib/customFoods";
 import CustomFoodEditButton from "./customFoodEditButton";
 
 // `source` — откуда взяты данные о продукте (например "USDA"); у части
@@ -126,12 +126,8 @@ const AddFoodSheet = ({
       ? "Cоздать"
       : "Create Food";
 
-  // Меняется после создания блюда / импорта бэкапа — тогда индекс (в нём лежат и свои блюда) грузим заново
-  const customVersion = useCustomFoodsVersion();
-
   const [search, setSearch] = useState("");
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
-  const [loaded, setLoaded] = useState<{ locale: string; index: ProductIndex } | null>(null);
   const [recentSlugs, setRecentSlugs] = useState<string[]>([]);
 
   useEffect(() => {
@@ -141,34 +137,17 @@ const AddFoodSheet = ({
   const listRef = useRef<HTMLDivElement>(null);
   const sentinelRef = useRef<HTMLDivElement>(null);
 
-  // Индекс нужен только для текущей локали; если локаль сменилась — старый не используем.
-  const index = loaded?.locale === locale ? loaded.index : null;
-
-  // Загрузка: в фоне через 1.5 с после старта приложения (чтобы первое открытие
-  // шторки было мгновенным), а если шторку открыли раньше — сразу.
+  // Прогрев в фоне через 1.5 с после старта приложения: первая страница списка
+  // попадает в кеш, и первое открытие шторки получается мгновенным.
   useEffect(() => {
-    let cancelled = false;
-    const run = () => {
-      loadProductsIndex(locale)
-        .then((idx) => {
-          if (cancelled) return;
-          setLoaded((prev) => (prev?.index === idx ? prev : { locale, index: idx }));
-        })
-        .catch((e) => console.error("Не удалось загрузить продукты:", e));
-    };
-
-    if (open) {
-      run();
-      return () => {
-        cancelled = true;
-      };
-    }
-    const id = setTimeout(run, 1500);
-    return () => {
-      cancelled = true;
-      clearTimeout(id);
-    };
-  }, [locale, open, customVersion]);
+    if (open) return;
+    const id = setTimeout(() => {
+      prefetchProductSearch(locale, PAGE_SIZE).catch((e) =>
+        console.error("Не удалось предзагрузить продукты:", e)
+      );
+    }, 1500);
+    return () => clearTimeout(id);
+  }, [locale, open]);
 
   // Сбрасываем поиск при закрытии, чтобы не тащить старый запрос в следующее открытие
   useEffect(() => {
@@ -178,29 +157,23 @@ const AddFoodSheet = ({
     }
   }, [open]);
 
-  // useDeferredValue: ввод в поле остаётся отзывчивым, тяжёлая фильтрация идёт с низким приоритетом
+  // useDeferredValue: ввод в поле остаётся отзывчивым, поиск идёт с низким приоритетом
   const deferredSearch = useDeferredValue(search);
 
-  const filteredProducts = useMemo(() => {
-    if (!index) return [];
-    const searched = searchProducts(index, deferredSearch);
-    // При выборе ингредиентов свои блюда прячем (блюдо внутри блюда не поддерживается)
-    const found = hideCustom ? searched.filter((p) => p.category !== CUSTOM_CATEGORY) : searched;
-
-    // Недавние — наверх только когда поле поиска пустое
-    if (deferredSearch.trim() !== "" || recentSlugs.length === 0) return found;
-
-    const recent: DiaryProduct[] = [];
-    const seen = new Set<DiaryProduct>();
-    for (const slug of recentSlugs) {
-      const p = index.bySlug.get(slug);
-      if (p && !(hideCustom && p.category === CUSTOM_CATEGORY) && !seen.has(p)) {
-        seen.add(p);
-        recent.push(p);
-      }
-    }
-    return recent.concat(found.filter((p) => !seen.has(p)));
-  }, [index, deferredSearch, recentSlugs, hideCustom]);
+  // Поиск в SQLite: недавние — наверх (только при пустом запросе); при выборе
+  // ингредиентов свои блюда прячем (блюдо внутри блюда не поддерживается).
+  // Полные данные грузятся только для видимых visibleCount строк.
+  const { hits, products } = useProductSearch({
+    locale,
+    query: deferredSearch,
+    includeCustom: !hideCustom,
+    pinnedSlugs: recentSlugs,
+    visibleCount,
+    enabled: open,
+    withCategory: false, // список здесь не группируется по категориям
+  });
+  const ready = hits !== null;
+  const total = hits?.length ?? 0;
 
   // Новый запрос -> снова первые 100 и прокрутка наверх
   useEffect(() => {
@@ -209,10 +182,11 @@ const AddFoodSheet = ({
   }, [deferredSearch]);
 
   const visibleProducts = useMemo(
-    () => filteredProducts.slice(0, visibleCount),
-    [filteredProducts, visibleCount]
+    () => (hits ? (takeLoaded(hits, products, visibleCount) as DiaryProduct[]) : []),
+    [hits, products, visibleCount]
   );
-  const hasMore = visibleCount < filteredProducts.length;
+  // следующую порцию просим, только когда текущая уже дорисована
+  const hasMore = visibleProducts.length === Math.min(visibleCount, total) && visibleCount < total;
 
   // Lazy loading: когда маркер в конце списка подходит к экрану — показываем ещё 100
   useEffect(() => {
@@ -262,11 +236,11 @@ const AddFoodSheet = ({
         </div>
 
         <div className={styles["list"]} ref={listRef}>
-          {!index ? (
+          {!ready || (total > 0 && visibleProducts.length === 0) ? (
             <div className={styles["loader"]}>
               <div className={styles["spinner"]} />
             </div>
-          ) : filteredProducts.length > 0 ? (
+          ) : total > 0 ? (
             <>
               {visibleProducts.map((product) => (
                 <ProductRow

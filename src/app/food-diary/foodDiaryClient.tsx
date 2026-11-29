@@ -22,10 +22,10 @@ import { ru, enUS } from "date-fns/locale";
 import styles from "./foodDiary.module.css";
 import BodyPortal from "@/components/BodyPortal";
 import DailyValueModule, { NutrientClickInfo } from "@/components/daily-value/dailyValueModule";
-import { DiaryProduct } from "@/components/food-diary/addFoodSheet";
-import QuantitySheet from "@/components/food-diary/quantitySheet";
+import dynamic from "next/dynamic";
+import type { DiaryProduct } from "@/components/food-diary/addFoodSheet";
 import DeleteConfirmSheet from "@/components/food-diary/deleteConfirmSheet";
-import NutrientDetailSheet, { NutrientDetailInfo } from "@/components/food-diary/nutrientDetailSheet";
+import type { NutrientDetailInfo } from "@/components/food-diary/nutrientDetailSheet";
 import {
   computeDailyValueData,
   computeNutrientBreakdown,
@@ -62,7 +62,14 @@ import {
 } from "@/lib/water";
 import { requestWaterReminderSync } from "@/lib/waterReminders";
 
-import { useCatalogProducts } from "@/lib/productsIndex";
+import { getCatalogProductsByIds } from "@/lib/productsIndex";
+
+// Шторки открываются по действию пользователя — их код грузится отдельным чанком,
+// не задерживая первый показ дневника.
+const QuantitySheet = dynamic(() => import("@/components/food-diary/quantitySheet"), { ssr: false });
+const NutrientDetailSheet = dynamic(() => import("@/components/food-diary/nutrientDetailSheet"), {
+  ssr: false,
+});
 // productDetails is now one file per product slug (see lib/productDetail.ts)
 // instead of a single productDetails.json — loaded on demand below.
 
@@ -208,17 +215,16 @@ const dateFnsLocale = useMemo(() => (locale === "ru" ? ru : enUS), [locale]);
     };
   }, [locale, customVersion]);
 
-  // Каталог из справочной базы (null — пока грузится; раньше это был статический
-  // import products.json обеих локалей прямо в бандл страницы)
-  const catalog = useCatalogProducts(locale);
+  // Продукты каталога — только те, что есть в записях выбранного дня: они
+  // догружаются из справочной базы вместе с записями (loadEntriesForDate),
+  // весь каталог в память не загружается.
+  const [dayProducts, setDayProducts] = useState<Map<number, DiaryProduct>>(() => new Map());
 
   const productMap = useMemo(() => {
-    const list = (catalog ?? []) as DiaryProduct[];
-    const map = new Map<number, DiaryProduct>();
-    list.forEach((p) => map.set(p.id, p));
+    const map = new Map<number, DiaryProduct>(dayProducts);
     customFoods.forEach((p) => map.set(p.id, p)); // id блюд отрицательные — с каталогом не пересекаются
     return map;
-  }, [catalog, customFoods]);
+  }, [dayProducts, customFoods]);
 
   // Personal info (birth date + gender) needed to resolve which DRI
   // bracket applies — loaded once, from the same storage onboarding writes to.
@@ -322,9 +328,17 @@ const dateFnsLocale = useMemo(() => (locale === "ru" ? ru : enUS), [locale]);
       const rows = await getDiaryEntriesByDate(dateStr);
       const productLocale = locale === "ru" ? "ru" : "en";
 
+      // Один запрос к базе каталога за всеми продуктами дня (+ свои блюда из памяти)
+      const catalogProducts = (await getCatalogProductsByIds(
+        locale,
+        rows.map((r) => r.product_id)
+      )) as Map<number, DiaryProduct>;
+      const dayMap = new Map<number, DiaryProduct>(catalogProducts);
+      customFoods.forEach((p) => dayMap.set(p.id, p));
+
       const mapped: FoodEntry[] = await Promise.all(
         rows.map(async (row) => {
-          const product = productMap.get(row.product_id);
+          const product = dayMap.get(row.product_id);
 
           if (!product) {
             return {
@@ -364,9 +378,10 @@ const dateFnsLocale = useMemo(() => (locale === "ru" ? ru : enUS), [locale]);
         })
       );
 
+      setDayProducts(catalogProducts);
       setEntryList(mapped);
     },
-    [productMap, locale, unitLabels]
+    [customFoods, locale, unitLabels]
   );
 
   // ---- Загрузка "покрашенных" дат для текущей сетки календаря ----
@@ -381,10 +396,9 @@ const dateFnsLocale = useMemo(() => (locale === "ru" ? ru : enUS), [locale]);
   }, [weeks]);
 
   useEffect(() => {
-    // ждём каталог и свои блюда, чтобы записи не показались как "Unknown product"
-    if (!customReady || !catalog) return;
+    if (!customReady) return; // ждём свои блюда, чтобы их записи не показались как "Unknown product"
     loadEntriesForDate(selectedDate);
-  }, [selectedDate, loadEntriesForDate, customReady, catalog]);
+  }, [selectedDate, loadEntriesForDate, customReady]);
 
   useEffect(() => {
     loadDatesWithEntries();
@@ -653,9 +667,8 @@ const dateFnsLocale = useMemo(() => (locale === "ru" ? ru : enUS), [locale]);
     // не зависит от того, что уже съедено сегодня, поэтому грузится и
     // ошибается независимо (одно не должно блокировать другое).
     try {
-      // "Богатые источники" — только каталог, свои блюда (id < 0) в рейтинг не берём
-      const catalog = Array.from(productMap.values()).filter((p) => p.id > 0);
-      const top = await getTopProductsForNutrient(slug, catalog, loc, 10);
+      // "Богатые источники" — только каталог (продукты берутся из базы), свои блюда в рейтинг не попадают
+      const top = await getTopProductsForNutrient(slug, loc, 10);
       setTopProducts(top);
     } catch (e) {
       console.error("Не удалось посчитать топ продуктов по нутриенту:", e);

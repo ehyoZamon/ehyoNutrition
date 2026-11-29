@@ -45,6 +45,7 @@ import {
 } from "@/lib/nutritionDRI";
 import { loadProductDetails, ProductDetail } from "@/lib/productDetail";
 import { queryTopProductsIndex, type TopIndexEntry } from "@/lib/catalog/catalogQueries";
+import { getCatalogProductsBySlugs } from "@/lib/productsIndex";
 import { parseAmount } from "@/lib/nutrientFormat";
 
 // --- UL mode/note now live directly on vitaminDRI.json ------------------
@@ -904,17 +905,18 @@ export type TopProductForNutrient = {
 // (`allProducts`) is static per locale, so it's never part of the cache key.
 const topProductsCache = new Map<string, Promise<TopProductForNutrient[]>>();
 
+// Продукты для рейтинга берутся из базы каталога сами (по slug из top_products),
+// поэтому вызывающему коду больше не нужно держать в памяти весь каталог.
 export async function getTopProductsForNutrient(
   nutrientSlug: string,
-  allProducts: ProductCatalogEntry[],
   locale: "en" | "ru",
   limit: number = 20
 ): Promise<TopProductForNutrient[]> {
-  const cacheKey = `${locale}:${nutrientSlug}`;
+  const cacheKey = `${locale}:${nutrientSlug}:${limit}`;
   const cached = topProductsCache.get(cacheKey);
   if (cached) return cached;
 
-  const promise = computeTopProductsForNutrient(nutrientSlug, allProducts, locale, limit).catch(
+  const promise = computeTopProductsForNutrient(nutrientSlug, locale, limit).catch(
     (err) => {
       // A transient/partial failure (one bad file, a network blip) should
       // be retried on the next click, not remembered as "this nutrient has
@@ -943,18 +945,19 @@ function loadTopProductsIndex(): Promise<Record<string, TopIndexEntry[]>> {
 
 async function computeTopProductsForNutrient(
   nutrientSlug: string,
-  allProducts: ProductCatalogEntry[],
   locale: "en" | "ru",
   limit: number
 ): Promise<TopProductForNutrient[]> {
-  if (allProducts.length === 0) return [];
-
   const index = await loadTopProductsIndex();
   const entries =
     slugVariants(nutrientSlug)
       .map((variant) => index[variant])
       .find((list) => list && list.length > 0) ?? [];
-  const bySlug = new Map(allProducts.map((p) => [productSlugFromLink(p.link), p]));
+  if (entries.length === 0) return [];
+  const bySlug: Map<string, ProductCatalogEntry> = await getCatalogProductsBySlugs(
+    locale,
+    entries.map((e) => e.slug)
+  );
 
   const result: TopProductForNutrient[] = [];
   for (const { slug, amount } of entries) {

@@ -46,3 +46,14 @@ export async function setWaterByDate(date: string, amountMl: number): Promise<vo
   );
   await persistWeb();
 }
+
+// Вода за диапазон дат [from, to] одним запросом: дата -> мл (дней без записей в карте нет).
+export async function getWaterInRange(from: string, to: string): Promise<Map<string, number>> {
+  const database = await ready();
+  const res = await database.query(
+    `SELECT date, amount_ml FROM water_log WHERE date BETWEEN ? AND ?`,
+    [from, to]
+  );
+  const rows = (res.values ?? []) as { date: string; amount_ml: number }[];
+  return new Map(rows.map((r) => [r.date, r.amount_ml]));
+}

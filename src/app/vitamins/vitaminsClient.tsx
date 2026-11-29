@@ -6,7 +6,8 @@ import Image from "next/image";
 import { useTranslations, useLocale } from "next-intl";
 
 import styles from "./vitamins.module.css";
-import VitaminDetailSheet from "@/components/VitaminDetailSheet/VitaminDetailSheet";
+import dynamic from "next/dynamic";
+import { useIdlePreload } from "@/lib/idlePreload";
 
 import BottomNav from "@/components/bottomNav/BottomNav";
 import { loadVitamins, type VitaminItem } from "@/lib/details";
@@ -15,10 +16,19 @@ import { loadVitamins, type VitaminItem } from "@/lib/details";
 // Именно под такими ключами хранятся данные в vitaminDRI.json.
 const getSlug = (link: string) => link.substring(link.lastIndexOf("/") + 1);
 
+// Шторка норм DRI открывается по нажатию — код грузится отдельным чанком
+// (заранее, в простое после отрисовки списка).
+const loadVitaminDetailSheet = () => import("@/components/VitaminDetailSheet/VitaminDetailSheet");
+const VitaminDetailSheet = dynamic(() => import("@/components/VitaminDetailSheet/VitaminDetailSheet"), {
+  ssr: false,
+});
+
 const VitaminsClient = () => {
   const t = useTranslations("Vitamins"); // Используем пространство имен из локализации интерфейса
   const navBar=useTranslations("navBar");
   const locale = useLocale(); // Опознаем текущий язык ('ru' или 'en')
+
+  useIdlePreload([loadVitaminDetailSheet]);
 
   const [search, setSearch] = useState("");
   const [vitamins, setVitamins] = useState<VitaminItem[]>([]);

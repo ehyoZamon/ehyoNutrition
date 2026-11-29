@@ -1,13 +1,27 @@
 // lib/productsIndex.ts
-// Общий каталог продуктов для AddFoodSheet, страницы products, дневника и статистики.
+// Каталог продуктов для AddFoodSheet, страницы products, дневника и статистики.
 //
-// Каталог читается из справочной SQLite-базы (lib/catalog) только для нужной
-// локали. Промис кешируется на модульном уровне — все экраны используют один и
-// тот же индекс, база читается и обрабатывается один раз за сессию.
+// Весь каталог (~6000 продуктов) в память больше не грузится:
+//   • поиск выполняется в SQLite (lib/catalog) и возвращает только лёгкие
+//     «попадания» { id, category, rank } в нужном порядке;
+//   • полные данные продуктов (название, картинка, калории…) догружаются по id —
+//     только для видимой части списка (порциями по PAGE_SIZE) или для записей
+//     дневника за выбранный день; загруженные продукты кешируются.
+//
+// Блюда пользователя (Create Food) живут в app_db и подмешиваются в поиск здесь же,
+// по тем же правилам ранжирования, — поэтому их видят все экраны без отдельной логики.
 
-import { useEffect, useState } from "react";
-import { getCustomFoodsVersion, loadCustomFoods } from "@/lib/customFoods";
-import { loadCatalogProducts } from "@/lib/catalog/catalogQueries";
+import { useEffect, useMemo, useState } from "react";
+import { CUSTOM_SLUG_PREFIX, loadCustomFoods, useCustomFoodsVersion } from "@/lib/customFoods";
+import {
+  loadCatalogProductsByIds,
+  loadCatalogProductsBySlugs,
+  queryAllCatalogHits,
+  queryCategoryCounts,
+  querySearchHits,
+  toCatalogLocale,
+  type CatalogHit,
+} from "@/lib/catalog/catalogQueries";
 
 export type CatalogProduct = {
   id: number;
@@ -19,155 +33,326 @@ export type CatalogProduct = {
   nutritionPercentile?: number;
   nutritionStars?: 1 | 2 | 3 | 4 | 5;
 };
-type IndexEntry = {
-  product: CatalogProduct;
-  /** название в нижнем регистре */
-  name: string;
-  /** название + категория в нижнем регистре (по ней идёт поиск) */
-  hay: string;
-};
 
-export type ProductIndex = {
-  all: CatalogProduct[];
-  entries: IndexEntry[];
-  /** slug из link ("/productinfo/soy-sauce" -> "soy-sauce") -> продукт */
-  bySlug: Map<string, CatalogProduct>;
-};
+export type SearchHit = { id: number; category: string };
 
 export const getSlug = (link: string) => link.substring(link.lastIndexOf("/") + 1);
 
-// ё -> е, чтобы "мёд" находился по запросу "мед" (и наоборот)
+// ё -> е, чтобы "мёд" находился по запросу "мед" (и наоборот).
+// Та же нормализация лежит в product_names.name_search (scripts/build-catalog-db.mjs).
 const normalize = (s: string) => s.toLowerCase().replace(/ё/g, "е");
 
-const cache = new Map<string, Promise<ProductIndex>>();
+export const tokenize = (query: string) => normalize(query).split(/\s+/).filter(Boolean);
 
-// Чистый каталог (без своих блюд) — грузится и обрабатывается один раз на локаль.
-export function loadCatalogIndex(locale: string): Promise<ProductIndex> {
-  locale = locale === "ru" ? "ru" : "en";
-  let cached = cache.get(locale);
-  if (!cached) {
-    cached = loadCatalogProducts(locale).then((all) => {
-      const bySlug = new Map<string, CatalogProduct>();
-      // lowercase и slug считаем один раз, а не при каждом нажатии клавиши / рендере
-      const entries = all.map((product) => {
-        const slug = getSlug(product.link);
-        if (!bySlug.has(slug)) bySlug.set(slug, product);
-        const name = normalize(product.name);
-        return { product, name, hay: `${name} ${normalize(product.category)}` };
-      });
-      return { all, entries, bySlug };
-    });
-    // при ошибке загрузки не кешируем, чтобы можно было повторить
-    cached.catch(() => cache.delete(locale));
-    cache.set(locale, cached);
+// ---------------------------------------------------------------------------
+// Продукты по id / slug — с кешем на локаль
+// ---------------------------------------------------------------------------
+const productCache = new Map<string, Map<number, CatalogProduct>>();
+
+const cacheFor = (locale: string) => {
+  const key = toCatalogLocale(locale);
+  let map = productCache.get(key);
+  if (!map) {
+    map = new Map();
+    productCache.set(key, map);
   }
-  return cached;
+  return map;
+};
+
+/** Продукты каталога по id (id <= 0 — свои блюда — пропускаются). */
+export async function getCatalogProductsByIds(
+  locale: string,
+  ids: Iterable<number>
+): Promise<Map<number, CatalogProduct>> {
+  const cache = cacheFor(locale);
+  const wanted = Array.from(new Set(ids)).filter((id) => id > 0);
+  const missing = wanted.filter((id) => !cache.has(id));
+  if (missing.length > 0) {
+    const loaded = await loadCatalogProductsByIds(locale, missing);
+    loaded.forEach((p, id) => cache.set(id, p));
+  }
+  const out = new Map<number, CatalogProduct>();
+  for (const id of wanted) {
+    const p = cache.get(id);
+    if (p) out.set(id, p);
+  }
+  return out;
+}
+
+/** Продукты каталога по slug. Свои блюда ("custom-<n>") здесь не ищутся. */
+export async function getCatalogProductsBySlugs(
+  locale: string,
+  slugs: Iterable<string>
+): Promise<Map<string, CatalogProduct>> {
+  const wanted = Array.from(new Set(slugs)).filter((s) => !s.startsWith(CUSTOM_SLUG_PREFIX));
+  if (wanted.length === 0) return new Map();
+  const found = await loadCatalogProductsBySlugs(locale, wanted);
+  const cache = cacheFor(locale);
+  found.forEach((p) => cache.set(p.id, p));
+  return found;
+}
+
+// ---------------------------------------------------------------------------
+// Поиск
+// ---------------------------------------------------------------------------
+let allHitsPromise: Promise<{ list: CatalogHit[]; categoryById: Map<number, string> }> | null = null;
+
+/** Весь каталог в исходном порядке: только id и категории, один раз за сессию.
+ *  Нужен для пустого запроса и чтобы знать категорию попаданий поиска. */
+function loadAllHits() {
+  if (!allHitsPromise) {
+    allHitsPromise = queryAllCatalogHits().then((list) => ({
+      list,
+      categoryById: new Map(list.map((h) => [h.id, h.category])),
+    }));
+    allHitsPromise.catch(() => {
+      allHitsPromise = null;
+    });
+  }
+  return allHitsPromise;
+}
+
+type CustomProduct = CatalogProduct & { source?: string };
+
+// Ранг своего блюда по тем же правилам, что и в SQL (по названию и тегу-источнику)
+function rankCustom(p: CustomProduct, tokens: string[]): number | null {
+  const name = normalize(p.name);
+  const hay = `${name} ${normalize(p.source ?? "")}`;
+  if (!tokens.every((t) => hay.includes(t))) return null;
+  if (name.startsWith(tokens[0])) return 0;
+  return tokens.every((t) => name.includes(t)) ? 1 : 2;
 }
 
 /**
  * Поиск: все слова запроса должны встретиться в названии или категории.
- * Порядок результатов: название начинается с запроса -> слова есть в названии ->
- * совпадение только по категории (внутри групп сохраняется исходный порядок).
- * `categories` — необязательный фильтр по точному названию категории.
+ * Порядок: название начинается с запроса -> слова есть в названии -> совпадение
+ * только по категории; внутри групп свои блюда идут первыми, затем каталог в
+ * исходном порядке. `categories` — необязательный фильтр по точной категории.
  */
-export function searchProducts(
-  index: ProductIndex,
+export async function searchProductHits(
+  locale: string,
   query: string,
-  categories?: readonly string[] | null
-): CatalogProduct[] {
-  const tokens = normalize(query).split(/\s+/).filter(Boolean);
+  options: {
+    categories?: readonly string[] | null;
+    customFoods?: readonly CustomProduct[];
+    /** false — не заполнять category у попаданий каталога (если группировка не нужна) */
+    withCategory?: boolean;
+  } = {}
+): Promise<SearchHit[]> {
+  const { categories = null, customFoods = [], withCategory = true } = options;
+  const tokens = tokenize(query);
   const allow = categories ? new Set(categories) : null;
 
+  let catalog: CatalogHit[];
   if (tokens.length === 0) {
-    return allow ? index.all.filter((p) => allow.has(p.category)) : index.all;
+    const { list } = await loadAllHits();
+    catalog = allow ? list.filter((h) => allow.has(h.category)) : list;
+  } else {
+    const found = await querySearchHits(locale, tokens, categories);
+    const categoryById = withCategory ? (await loadAllHits()).categoryById : null;
+    catalog = found.map((h) => ({ id: h.id, rank: h.rank, category: categoryById?.get(h.id) ?? "" }));
   }
 
-  const starts: CatalogProduct[] = [];
-  const inName: CatalogProduct[] = [];
-  const inCategory: CatalogProduct[] = [];
-
-  for (const e of index.entries) {
-    if (allow && !allow.has(e.product.category)) continue;
-    if (!tokens.every((t) => e.hay.includes(t))) continue;
-    if (e.name.startsWith(tokens[0])) starts.push(e.product);
-    else if (tokens.every((t) => e.name.includes(t))) inName.push(e.product);
-    else inCategory.push(e.product);
+  const custom: CatalogHit[] = [];
+  for (const p of customFoods) {
+    if (allow && !allow.has(p.category)) continue;
+    const rank = tokens.length === 0 ? 0 : rankCustom(p, tokens);
+    if (rank !== null) custom.push({ id: p.id, category: p.category, rank });
   }
-  return starts.concat(inName, inCategory);
+
+  // Склейка по рангам: в каждой группе — сначала свои блюда, потом каталог
+  if (custom.length === 0) return catalog;
+  const out: SearchHit[] = [];
+  for (let rank = 0; rank <= 2; rank++) {
+    for (const h of custom) if (h.rank === rank) out.push(h);
+    for (const h of catalog) if (h.rank === rank) out.push(h);
+  }
+  return out;
+}
+
+/** Категории каталога для меню: по убыванию числа продуктов. */
+let categoriesPromise: Promise<string[]> | null = null;
+export function loadCatalogCategories(): Promise<string[]> {
+  if (!categoriesPromise) {
+    categoriesPromise = queryCategoryCounts().then((rows) => rows.map((r) => r.category));
+    categoriesPromise.catch(() => {
+      categoriesPromise = null;
+    });
+  }
+  return categoriesPromise;
+}
+
+/** Прогрев: первая страница пустого поиска (для мгновенного открытия списков). */
+export async function prefetchProductSearch(locale: string, pageSize = 100): Promise<void> {
+  const { list } = await loadAllHits();
+  await getCatalogProductsByIds(
+    locale,
+    list.slice(0, pageSize).map((h) => h.id)
+  );
 }
 
 // ---------------------------------------------------------------------------
-// Блюда пользователя (Create Food) подмешиваются в индекс, поэтому все, кто
-// ищет продукт по id/slug или показывает список — AddFoodSheet, Products,
-// дневник, расчёт %DV — видят их без отдельной логики.
-// Индекс с блюдами кешируется по версии списка блюд: создали блюдо / импортировали
-// бэкап -> версия выросла -> следующий loadProductsIndex() соберёт его заново
-// (экраны вызывают его повторно через useCustomFoodsVersion()).
+// Хук для экранов со списком продуктов
 // ---------------------------------------------------------------------------
-const mergedCache = new Map<string, { version: number; promise: Promise<ProductIndex> }>();
+export type ProductSearchState = {
+  /** null — поиск ещё выполняется */
+  hits: SearchHit[] | null;
+  /** загруженные продукты (видимая часть + свои блюда) по id */
+  products: Map<number, CatalogProduct>;
+  /** свои блюда (если включены) */
+  customFoods: CatalogProduct[];
+};
 
-function withCustomFoods(base: ProductIndex, custom: CatalogProduct[]): ProductIndex {
-  if (custom.length === 0) return base;
-
-  const bySlug = new Map(base.bySlug);
-  const entries: IndexEntry[] = custom.map((product) => {
-    bySlug.set(getSlug(product.link), product);
-    const name = normalize(product.name);
-    const source = normalize((product as { source?: string }).source ?? "");
-    return { product, name, hay: `${name} ${source}` };
-  });
-
-  // свои блюда — в начале, чтобы они шли выше каталога при пустом поиске и при равной релевантности
-  return {
-    all: [...custom, ...base.all],
-    entries: [...entries, ...base.entries],
-    bySlug,
-  };
-}
-
-export function loadProductsIndex(locale: string): Promise<ProductIndex> {
-  const version = getCustomFoodsVersion();
-  const hit = mergedCache.get(locale);
-  if (hit && hit.version === version) return hit.promise;
-
-  let customFailed = false;
-  const promise = Promise.all([
-    loadCatalogIndex(locale),
-    // если БД ещё недоступна — каталог всё равно показываем, блюда подтянутся при следующей попытке
-    loadCustomFoods(locale).catch((e) => {
-      customFailed = true;
-      console.error("Не удалось загрузить свои блюда:", e);
-      return [] as CatalogProduct[];
-    }),
-  ]).then(([base, custom]) => {
-    if (customFailed) mergedCache.delete(locale);
-    return withCustomFoods(base, custom);
-  });
-
-  mergedCache.set(locale, { version, promise });
-  // при ошибке загрузки каталога не кешируем, чтобы можно было повторить
-  promise.catch(() => mergedCache.delete(locale));
-  return promise;
-}
 /**
- * Весь каталог (без своих блюд) для экранов, которым нужна карта id -> продукт
- * (дневник, статистика). null — пока каталог грузится.
+ * Выполняет поиск (при изменении запроса/категорий/языка/своих блюд) и догружает
+ * полные данные для первых `visibleCount` попаданий.
+ * `pinnedSlugs` — продукты, которые нужно поставить в начало при пустом запросе
+ * (недавние в AddFoodSheet).
  */
-export function useCatalogProducts(locale: string): CatalogProduct[] | null {
-  const [state, setState] = useState<{ locale: string; all: CatalogProduct[] } | null>(null);
+export function useProductSearch(params: {
+  locale: string;
+  query: string;
+  categories?: readonly string[] | null;
+  includeCustom?: boolean;
+  pinnedSlugs?: readonly string[];
+  visibleCount: number;
+  enabled?: boolean;
+  /** нужна ли категория в попаданиях (для группировки списка) */
+  withCategory?: boolean;
+}): ProductSearchState {
+  const {
+    locale,
+    query,
+    categories = null,
+    includeCustom = true,
+    pinnedSlugs,
+    visibleCount,
+    enabled = true,
+    withCategory = true,
+  } = params;
 
+  const customVersion = useCustomFoodsVersion();
+  const [custom, setCustom] = useState<{ key: string; list: CustomProduct[] } | null>(null);
+  const customKey = `${locale}:${customVersion}:${includeCustom}`;
+
+  // Свои блюда (их мало — грузим целиком)
   useEffect(() => {
+    if (!enabled) return;
+    if (!includeCustom) {
+      setCustom({ key: customKey, list: [] });
+      return;
+    }
     let cancelled = false;
-    loadCatalogIndex(locale)
-      .then((index) => {
-        if (!cancelled) setState({ locale, all: index.all });
+    loadCustomFoods(locale)
+      .catch((e) => {
+        console.error("Не удалось загрузить свои блюда:", e);
+        return [] as CustomProduct[];
       })
-      .catch((e) => console.error("Не удалось загрузить каталог продуктов:", e));
+      .then((list) => {
+        if (!cancelled) setCustom({ key: customKey, list });
+      });
     return () => {
       cancelled = true;
     };
-  }, [locale]);
+  }, [enabled, includeCustom, locale, customKey]);
 
-  // после смены языка не отдаём список на старом языке
-  return state && state.locale === locale ? state.all : null;
+  const customList = custom?.key === customKey ? custom.list : null;
+  const categoriesKey = categories ? categories.join("\u0001") : "";
+  const pinnedKey = pinnedSlugs ? pinnedSlugs.join("\u0001") : "";
+  const searchKey = `${toCatalogLocale(locale)}|${query}|${categoriesKey}|${pinnedKey}|${customKey}|${withCategory}`;
+
+  const [result, setResult] = useState<{ key: string; hits: SearchHit[] } | null>(null);
+  const [products, setProducts] = useState<{ locale: string; map: Map<number, CatalogProduct> }>({
+    locale,
+    map: new Map(),
+  });
+
+  // Поиск
+  useEffect(() => {
+    if (!enabled || !customList) return;
+    let cancelled = false;
+
+    (async () => {
+      let hits = await searchProductHits(locale, query, { categories, customFoods: customList, withCategory });
+
+      // Закреплённые (недавние) — наверх, только при пустом запросе
+      if (pinnedSlugs && pinnedSlugs.length > 0 && tokenize(query).length === 0) {
+        const bySlug = await getCatalogProductsBySlugs(locale, pinnedSlugs);
+        const customBySlug = new Map(customList.map((p) => [getSlug(p.link), p]));
+        const allow = categories ? new Set(categories) : null;
+        const pinned: SearchHit[] = [];
+        const seen = new Set<number>();
+        for (const slug of pinnedSlugs) {
+          const p = customBySlug.get(slug) ?? bySlug.get(slug);
+          if (!p || seen.has(p.id) || (allow && !allow.has(p.category))) continue;
+          seen.add(p.id);
+          pinned.push({ id: p.id, category: p.category });
+        }
+        if (pinned.length > 0) hits = pinned.concat(hits.filter((h) => !seen.has(h.id)));
+      }
+      return hits;
+    })()
+      .then((hits) => {
+        if (!cancelled) setResult({ key: searchKey, hits });
+      })
+      .catch((e) => console.error("Ошибка поиска продуктов:", e));
+
+    return () => {
+      cancelled = true;
+    };
+    // categories / pinnedSlugs учтены через searchKey
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [enabled, searchKey, customList]);
+
+  const hits = result?.key === searchKey ? result.hits : null;
+
+  // Догрузка полных данных для видимой части
+  useEffect(() => {
+    if (!enabled || !hits) return;
+    const ids = hits.slice(0, visibleCount).map((h) => h.id).filter((id) => id > 0);
+    let cancelled = false;
+    getCatalogProductsByIds(locale, ids)
+      .then((found) => {
+        if (cancelled) return;
+        setProducts((prev) => {
+          const base = prev.locale === locale ? prev.map : new Map<number, CatalogProduct>();
+          let changed = prev.locale !== locale;
+          for (const id of ids) if (!base.has(id) && found.has(id)) changed = true;
+          if (!changed) return prev;
+          const map = new Map(base);
+          found.forEach((p, id) => map.set(id, p));
+          return { locale, map };
+        });
+      })
+      .catch((e) => console.error("Не удалось загрузить продукты:", e));
+    return () => {
+      cancelled = true;
+    };
+  }, [enabled, hits, visibleCount, locale]);
+
+  const merged = useMemo(() => {
+    const map = new Map(products.locale === locale ? products.map : []);
+    for (const p of customList ?? []) map.set(p.id, p);
+    return map;
+  }, [products, customList, locale]);
+
+  return { hits, products: merged, customFoods: customList ?? [] };
+}
+
+/**
+ * Первые `count` попаданий, для которых данные уже загружены. Останавливается на
+ * первом ещё не загруженном, чтобы порядок списка не «прыгал» при догрузке.
+ */
+export function takeLoaded(
+  hits: readonly SearchHit[],
+  products: Map<number, CatalogProduct>,
+  count: number
+): CatalogProduct[] {
+  const out: CatalogProduct[] = [];
+  for (let i = 0; i < hits.length && out.length < count; i++) {
+    const p = products.get(hits[i].id);
+    if (!p) break;
+    out.push(p);
+  }
+  return out;
 }

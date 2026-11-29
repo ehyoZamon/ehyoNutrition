@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale } from "next-intl";
-import { loadProductsIndex } from "@/lib/productsIndex";
+import { prefetchProductSearch } from "@/lib/productsIndex";
 
 // Страницы нижней навигации, которые нужно прогреть в фоне
 const ROUTES = ["/food-diary", "/products", "/statistics", "/settings"];
@@ -20,10 +20,10 @@ export default function PagePrefetcher() {
   const router = useRouter();
   const locale = useLocale();
 
-  // Заранее грузим каталог продуктов в кэш модуля, чтобы страница /products
+  // Заранее грузим первую страницу каталога в кэш модуля, чтобы страница /products
   // открывалась сразу с данными, без спиннера внутри страницы
   useEffect(() => {
-    loadProductsIndex(locale).catch((e) =>
+    prefetchProductSearch(locale).catch((e) =>
       console.error("Не удалось предзагрузить продукты:", e)
     );
   }, [locale]);

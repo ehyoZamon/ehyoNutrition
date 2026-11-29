@@ -9,23 +9,23 @@ import { ru, enUS } from "date-fns/locale";
 import styles from "./statistics.module.css";
 import { useAddFood } from "@/components/food-diary/addFoodProvider";
 import StatsSummary, { SummaryItem } from "@/components/statistics/statsSummary";
-import CaloriesChart from "@/components/statistics/caloriesChart";
-import MealsBreakdown, { MealSlice } from "@/components/statistics/mealsBreakdown";
-import WaterChart from "@/components/statistics/waterChart";
+import dynamic from "next/dynamic";
+import type { MealSlice } from "@/components/statistics/mealsBreakdown";
+import moduleStyles from "@/components/statistics/statsModules.module.css";
 import TopProducts, { TopProductItem } from "@/components/statistics/topProducts";
 import NutrientSection, { NutrientRow } from "@/components/statistics/nutrientSection";
 import { AnalyticsEvent, track } from "@/lib/analytics";
 
-import { getDiaryEntriesByDate, getDatesWithEntriesInRange } from "@/lib/diary";
+import { getDiaryEntriesInRange, groupEntriesByDate } from "@/lib/diary";
 import { getUserProfile, UserProfile } from "@/lib/userProfile";
-import { getTopProductsForNutrient, ProductCatalogEntry } from "@/lib/dailyValue";
+import { getTopProductsForNutrient } from "@/lib/dailyValue";
 import {
   computeMicronutrientStats,
   MicronutrientStats,
   NutrientGroup,
   NutrientStat,
 } from "@/lib/micronutrientStats";
-import { calcWaterGoalMl, getWaterByDate } from "@/lib/water";
+import { calcWaterGoalMl, getWaterInRange } from "@/lib/water";
 import {
   DayStat,
   MEAL_KEYS,
@@ -34,7 +34,24 @@ import {
   summarize,
 } from "@/lib/statistics";
 
-import { useCatalogProducts } from "@/lib/productsIndex";
+import { getCatalogProductsByIds, type CatalogProduct } from "@/lib/productsIndex";
+
+// Графики (recharts — самая тяжёлая библиотека в приложении) грузятся отдельным
+// чанком параллельно с данными статистики; пока код не пришёл — пустая карточка
+// той же высоты, чтобы страница не «прыгала».
+const ChartPlaceholder = () => <section className={moduleStyles["card"]} style={{ minHeight: 226 }} />;
+const CaloriesChart = dynamic(() => import("@/components/statistics/caloriesChart"), {
+  ssr: false,
+  loading: ChartPlaceholder,
+});
+const MealsBreakdown = dynamic(() => import("@/components/statistics/mealsBreakdown"), {
+  ssr: false,
+  loading: ChartPlaceholder,
+});
+const WaterChart = dynamic(() => import("@/components/statistics/waterChart"), {
+  ssr: false,
+  loading: ChartPlaceholder,
+});
 
 const RANGES = [7, 30] as const;
 type Range = (typeof RANGES)[number];
@@ -78,9 +95,8 @@ const StatisticsClient = () => {
 
   const dateLocale = locale === "ru" ? ru : enUS;
 
-  // Каталог из справочной базы (null — пока грузится)
-  const catalog = useCatalogProducts(locale);
-  const productMap = useMemo(() => new Map((catalog ?? []).map((p) => [p.id, p])), [catalog]);
+  // Продукты каталога, встречающиеся в записях периода (догружаются вместе со статистикой)
+  const [productMap, setProductMap] = useState<Map<number, CatalogProduct>>(() => new Map());
 
   useEffect(() => {
     getUserProfile()
@@ -92,7 +108,6 @@ const StatisticsClient = () => {
   // ---- Загрузка данных за период (страница владеет данными, модули только рисуют) ----
   // diaryVersion меняется, когда запись добавили через кнопку "Add" в навбаре.
   useEffect(() => {
-    if (!catalog) return; // без каталога калории не посчитать — ждём его
     let cancelled = false;
 
     const load = async () => {
@@ -102,8 +117,21 @@ const StatisticsClient = () => {
         const dates = Array.from({ length: range }, (_, i) => subDays(today, range - 1 - i));
         const keys = dates.map((d) => format(d, "yyyy-MM-dd"));
 
-        // Один запрос вместо N: пропускаем дни, в которых записей нет.
-        const withEntries = await getDatesWithEntriesInRange(keys[0], keys[keys.length - 1]);
+        const from = keys[0];
+        const to = keys[keys.length - 1];
+
+        // По одному запросу за весь период — записи дневника и вода — вместо
+        // двух запросов на каждый день. "planned" в статистику не идёт, пока не подтверждён.
+        const rows = (await getDiaryEntriesInRange(from, to)).filter(
+          (row) => (row.status || "consumed") === "consumed"
+        );
+        const waterByDate = await getWaterInRange(from, to);
+        // Только продукты, которые встречаются в периоде, — одним запросом к базе каталога
+        const products = await getCatalogProductsByIds(
+          locale,
+          rows.map((r) => r.product_id)
+        );
+        const rowsByDate = groupEntriesByDate(rows);
 
         const mealKcal: Record<MealKey, number> = {
           breakfast: 0,
@@ -115,41 +143,33 @@ const StatisticsClient = () => {
         const productTotals = new Map<number, { kcal: number; grams: number; count: number }>();
         const days: DayStat[] = [];
 
-        // Последовательно: SQLite-соединение одно, так надёжнее в WebView.
         for (let i = 0; i < dates.length; i++) {
           const key = keys[i];
           let dayKcal = 0;
           let consumedCount = 0;
 
-          if (withEntries.has(key)) {
-            const rows = await getDiaryEntriesByDate(key);
+          for (const row of rowsByDate.get(key) ?? []) {
+            const product = products.get(row.product_id);
+            if (!product) continue;
 
-            for (const row of rows) {
-              // "planned" в статистику не идёт, пока не подтверждён
-              if ((row.status || "consumed") !== "consumed") continue;
+            const kcal = (product.calories * row.amount) / 100;
+            const meal: MealKey = MEAL_KEYS.includes(row.meal as MealKey)
+              ? (row.meal as MealKey)
+              : "uncategorized";
 
-              const product = productMap.get(row.product_id);
-              if (!product) continue;
+            dayKcal += kcal;
+            consumedCount += 1;
+            mealKcal[meal] += kcal;
 
-              const kcal = (product.calories * row.amount) / 100;
-              const meal: MealKey = MEAL_KEYS.includes(row.meal as MealKey)
-                ? (row.meal as MealKey)
-                : "uncategorized";
-
-              dayKcal += kcal;
-              consumedCount += 1;
-              mealKcal[meal] += kcal;
-
-              const prev = productTotals.get(row.product_id) ?? { kcal: 0, grams: 0, count: 0 };
-              productTotals.set(row.product_id, {
-                kcal: prev.kcal + kcal,
-                grams: prev.grams + row.amount,
-                count: prev.count + 1,
-              });
-            }
+            const prev = productTotals.get(row.product_id) ?? { kcal: 0, grams: 0, count: 0 };
+            productTotals.set(row.product_id, {
+              kcal: prev.kcal + kcal,
+              grams: prev.grams + row.amount,
+              count: prev.count + 1,
+            });
           }
 
-          const waterMl = await getWaterByDate(key);
+          const waterMl = waterByDate.get(key) ?? 0;
 
           days.push({
             date: key,
@@ -166,7 +186,10 @@ const StatisticsClient = () => {
           .sort((a, b) => b.kcal - a.kcal)
           .slice(0, TOP_PRODUCTS_LIMIT);
 
-        if (!cancelled) setStats({ days, mealKcal, topProducts });
+        if (!cancelled) {
+          setProductMap(products);
+          setStats({ days, mealKcal, topProducts });
+        }
       } catch (e) {
         console.error("Не удалось загрузить статистику:", e);
       } finally {
@@ -178,7 +201,7 @@ const StatisticsClient = () => {
     return () => {
       cancelled = true;
     };
-  }, [range, catalog, productMap, dateLocale, diaryVersion]);
+  }, [range, locale, dateLocale, diaryVersion]);
 
   // ---- Витамины и минералы ----
   // Стартует после основной загрузки (stats): SQLite-соединение одно,
@@ -187,7 +210,7 @@ const StatisticsClient = () => {
     if (!stats || stats.days.length !== range || !profileLoaded) return;
     let cancelled = false;
 
-    computeMicronutrientStats({ range, profile, productMap })
+    computeMicronutrientStats({ range, profile })
       .then((r) => {
         if (!cancelled) setMicro(r);
       })
@@ -196,13 +219,12 @@ const StatisticsClient = () => {
     return () => {
       cancelled = true;
     };
-  }, [stats, range, profile, profileLoaded, productMap]);
+  }, [stats, range, profile, profileLoaded]);
 
   // Подсказки "Try ..." для самых слабых нутриентов
   useEffect(() => {
     if (!micro) return;
     let cancelled = false;
-    const catalog = Array.from(productMap.values()) as unknown as ProductCatalogEntry[];
     const loc = locale === "ru" ? "ru" : "en";
 
     const hintsFor = async (items: NutrientStat[]): Promise<string[]> => {
@@ -211,7 +233,7 @@ const StatisticsClient = () => {
         .sort((a, b) => a.percent - b.percent)
         .slice(0, 3);
       const lists = await Promise.all(
-        weak.map((w) => getTopProductsForNutrient(w.slug, catalog, loc, 3))
+        weak.map((w) => getTopProductsForNutrient(w.slug, loc, 3))
       );
       const names: string[] = [];
       for (let i = 0; i < 3; i++) {
@@ -232,7 +254,7 @@ const StatisticsClient = () => {
     return () => {
       cancelled = true;
     };
-  }, [micro, productMap, locale]);
+  }, [micro, locale]);
 
   // ---- Производные значения для модулей ----
   const waterGoalMl = useMemo(() => {

@@ -16,7 +16,8 @@
 
 import { format, subDays } from "date-fns";
 
-import { getDatesWithEntriesInRange, getDiaryEntriesByDate } from "@/lib/diary";
+import { getDiaryEntriesInRange, groupEntriesByDate } from "@/lib/diary";
+import { getCatalogProductsByIds } from "@/lib/productsIndex";
 import {
   accumulateNutrients,
   DiaryEntryInput,
@@ -77,21 +78,27 @@ const ALL_SLUGS = [...vitaminItems, ...mineralItems].map((i) => i.slug);
 
 async function computePeriod(
   keys: string[],
-  productMap: Map<number, ProductLinkLookup>,
   driData: DRIData,
   profile: SimpleUserProfile | null
 ): Promise<PeriodAverages> {
-  const withEntries = await getDatesWithEntriesInRange(keys[0], keys[keys.length - 1]);
+  // Один запрос за весь период вместо запроса на каждый день
+  const rows = (await getDiaryEntriesInRange(keys[0], keys[keys.length - 1])).filter(
+    (row) => (row.status || "consumed") === "consumed"
+  );
+  // Только продукты каталога, встречающиеся в периоде (свои блюда, как и раньше, не учитываются)
+  const productMap: Map<number, ProductLinkLookup> = await getCatalogProductsByIds(
+    "en",
+    rows.map((r) => r.product_id)
+  );
+  const byDate = groupEntriesByDate(rows);
 
-  // Последовательно: SQLite-соединение одно, так надёжнее в WebView.
   const perDay: DiaryEntryInput[][] = [];
   for (const key of keys) {
-    if (!withEntries.has(key)) continue;
-    const rows = await getDiaryEntriesByDate(key);
+    const dayRows = byDate.get(key);
+    if (!dayRows) continue;
 
     const entries: DiaryEntryInput[] = [];
-    for (const row of rows) {
-      if ((row.status || "consumed") !== "consumed") continue;
+    for (const row of dayRows) {
       if (!productMap.has(row.product_id)) continue;
       entries.push({ productId: row.product_id, grams: row.amount });
     }
@@ -144,9 +151,8 @@ function average(values: number[]): number {
 export async function computeMicronutrientStats(params: {
   range: number;
   profile: SimpleUserProfile | null;
-  productMap: Map<number, ProductLinkLookup>;
 }): Promise<MicronutrientStats> {
-  const { range, profile, productMap } = params;
+  const { range, profile } = params;
 
   const today = new Date();
   const keyAt = (offset: number) => format(subDays(today, offset), "yyyy-MM-dd");
@@ -156,8 +162,8 @@ export async function computeMicronutrientStats(params: {
 
   const driData = await loadVitaminDRI();
 
-  const current = await computePeriod(currentKeys, productMap, driData, profile);
-  const previous = await computePeriod(previousKeys, productMap, driData, profile);
+  const current = await computePeriod(currentKeys, driData, profile);
+  const previous = await computePeriod(previousKeys, driData, profile);
   const hasPrevious = previous.loggedDays > 0;
 
   const buildGroup = (items: { key: string; label: string; slug: string }[]): GroupStats => {

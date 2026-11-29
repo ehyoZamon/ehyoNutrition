@@ -113,3 +113,30 @@ export async function getDatesWithEntriesInRange(from: string, to: string): Prom
   const values = (res.values ?? []) as { date: string }[];
   return new Set(values.map((v) => v.date));
 }
+
+// Все записи за диапазон дат [from, to] одним запросом (по индексу idx_diary_date) —
+// для статистики за 7/30 дней вместо отдельного запроса на каждый день.
+export async function getDiaryEntriesInRange(from: string, to: string): Promise<DiaryEntryRow[]> {
+  const db = getDB();
+  if (!db) return [];
+
+  const res = await db.query(
+    `SELECT * FROM diary WHERE date BETWEEN ? AND ? ORDER BY date ASC, id ASC`,
+    [from, to]
+  );
+  return (res.values ?? []) as DiaryEntryRow[];
+}
+
+/** Группирует записи по дате (yyyy-MM-dd), сохраняя порядок внутри дня. */
+export function groupEntriesByDate(rows: DiaryEntryRow[]): Map<string, DiaryEntryRow[]> {
+  const byDate = new Map<string, DiaryEntryRow[]>();
+  for (const row of rows) {
+    let list = byDate.get(row.date);
+    if (!list) {
+      list = [];
+      byDate.set(row.date, list);
+    }
+    list.push(row);
+  }
+  return byDate;
+}

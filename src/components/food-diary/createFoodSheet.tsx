@@ -11,7 +11,7 @@ import { useLocale, useTranslations } from "next-intl";
 import styles from "./createFoodSheet.module.css";
 import BodyPortal from "@/components/BodyPortal";
 import AddFoodSheet, { type DiaryProduct } from "./addFoodSheet";
-import { getSlug, loadProductsIndex } from "@/lib/productsIndex";
+import { getCatalogProductsBySlugs, getSlug } from "@/lib/productsIndex";
 import { useBackHandler } from "@/lib/backHandler";
 import { useNutrientName } from "@/lib/useNutrientName";
 import { useLocalizeUnits } from "@/lib/useLocalizeUnits";
@@ -303,12 +303,15 @@ const CreateFoodSheet = ({ open, onClose, onCreated, editId = null, onDeleted }:
     setLoadingEdit(true);
     (async () => {
       try {
-        const [food, index] = await Promise.all([loadCustomFoodForEdit(editId), loadProductsIndex(locale)]);
+        const food = await loadCustomFoodForEdit(editId);
         if (cancelled || !food) return;
+        // Ингредиенты — продукты каталога: берём из базы только их, а не весь каталог
+        const bySlug = await getCatalogProductsBySlugs(locale, food.items.map((it) => it.slug));
+        if (cancelled) return;
         setName(food.name);
         const loaded: Ingredient[] = [];
         for (const it of food.items) {
-          const product = index.bySlug.get(it.slug);
+          const product = bySlug.get(it.slug);
           if (product) loaded.push({ product, grams: it.grams });
         }
         setItems(loaded);

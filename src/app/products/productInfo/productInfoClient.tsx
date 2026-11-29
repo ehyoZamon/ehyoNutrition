@@ -6,7 +6,7 @@ import { useLocale } from "next-intl";
 import ProductInfoModule, {
   ProductInfoData,
 } from "@/components/product-info/productInfoModule";
-import { loadProductsIndex } from "@/lib/productsIndex";
+import { getCatalogProductsBySlugs } from "@/lib/productsIndex";
 import { loadProductInfo } from "@/lib/productInfoShards";
 import styles from "./productInfo.module.css";
 import { AnalyticsEvent, track } from "@/lib/analytics";
@@ -30,8 +30,8 @@ const getCatalogImage = async (
   slug: string
 ): Promise<string | undefined> => {
   try {
-    const index = await loadProductsIndex(locale);
-    return index.bySlug.get(slug)?.image || undefined;
+    const found = await getCatalogProductsBySlugs(locale, [slug]);
+    return found.get(slug)?.image || undefined;
   } catch {
     return undefined;
   }
