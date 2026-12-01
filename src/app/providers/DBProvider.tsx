@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { initDB } from "@/lib/db";
 import { initCatalog } from "@/lib/catalog/catalogDb";
+import { ensurePacksApplied } from "@/lib/catalog/packs";
 import { hideSplash } from "@/lib/splash";
 import styles from "./DBProvider.module.css";
 
@@ -71,7 +72,15 @@ export default function DBProvider({ children }: { children: React.ReactNode }) 
 
     // Пользовательская база и справочная база каталога открываются параллельно,
     // пока виден splash: экраны дальше сразу получают данные без ожидания копирования.
-    withTimeout(Promise.all([initDB(), initCatalog()]), DB_INIT_TIMEOUT_MS)
+    withTimeout(
+      Promise.all([initDB(), initCatalog()]).then(() =>
+        // Пакеты продуктов: после обновления приложения база каталога перекопирована
+        // из APK — накатываем установленные пакеты заново. Ошибка здесь не мешает
+        // запуску: приложение работает с базовым каталогом.
+        ensurePacksApplied().catch((e) => console.error("[packs] не удалось накатить пакеты:", e))
+      ),
+      DB_INIT_TIMEOUT_MS
+    )
       .then(() => {
         if (!cancelled) setStatus("ready");
       })

@@ -42,3 +42,6 @@ next-env.d.ts
 
 # справочная база каталога — собирается из JSON: npm run build:catalog
 /public/assets/databases/catalogSQLite.db
+
+# собранные пакеты продуктов (npm run build:pack) — выкладываются на CDN
+/dist/

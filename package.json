@@ -7,6 +7,7 @@
     "prebuild": "npm run build:top-products && npm run build:catalog",
     "build:top-products": "node scripts/build-top-products.mjs",
     "build:catalog": "node scripts/build-catalog-db.mjs",
+    "build:pack": "node scripts/build-pack.mjs",
     "predev": "npm run build:catalog",
     "dev": "next dev",
     "build": "next build",

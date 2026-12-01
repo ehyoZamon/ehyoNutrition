@@ -213,6 +213,7 @@
     "deleteFoodNoEntries": "This can't be undone."
   },
   "Settings":{
+    "packsTitle": "Food packs",
     "male": "male",
     "female": "female",
     "title": "Settings",
@@ -484,5 +485,38 @@
     "notifBody": "Planned: {items}",
     "notifBodyMore": "Planned: {items} and {count} more",
     "notifBodyFallback": "Check today's Daily Plan"
+  },
+  "ProductPacks": {
+    "packsHint": "Extend the food database: download a pack and its foods appear in search, the diary and statistics.",
+    "available": "Available to download",
+    "installed": "Installed",
+    "noneInstalled": "No packs installed yet",
+    "noneAvailable": "No new packs",
+    "indexError": "Couldn't load the list of packs. Check your internet connection.",
+    "retry": "Retry",
+    "products": "{count} foods",
+    "version": "version {version}",
+    "install": "Download",
+    "update": "Update",
+    "upToDate": "Installed",
+    "remove": "Remove",
+    "removeConfirm": "Remove the “{title}” pack?",
+    "removeConfirmDiary": "Remove the “{title}” pack? {count} diary entries use its foods — they will show as unknown until the pack is installed again.",
+    "confirmRemove": "Remove",
+    "cancel": "Cancel",
+    "fromFile": "Install from file",
+    "downloading": "Downloading… {percent}",
+    "verifying": "Checking…",
+    "importing": "Adding to the database…",
+    "rebuilding": "Updating the database…",
+    "installDone": "Done: {added} added, {updated} updated",
+    "removeDone": "Pack removed",
+    "errorNetwork": "No connection to the server. Try again later.",
+    "errorChecksum": "The pack was downloaded with errors. Please try again.",
+    "errorTooNew": "This pack needs a newer version of the app.",
+    "errorInvalid": "The file is not a food pack or is damaged.",
+    "errorConflict": "The pack conflicts with the food database: {details}",
+    "errorStorage": "Not enough space or no access to storage.",
+    "errorGeneric": "The operation failed."
   }
 }

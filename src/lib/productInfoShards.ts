@@ -6,11 +6,13 @@
 // прежними, чтобы не трогать места вызова.
 import type { ProductInfoData } from "@/components/product-info/productInfoModule";
 import { queryProductInfo } from "@/lib/catalog/catalogQueries";
+import { onCatalogChanged } from "@/lib/catalog/catalogEvents";
 
 type Locale = "en" | "ru";
 
 // Кэш промисов: параллельные запросы одной карточки делят один запрос к базе.
 const cache = new Map<string, Promise<ProductInfoData>>();
+onCatalogChanged(() => cache.clear()); // импортировали/удалили пакет продуктов
 
 /** Данные продукта. Бросает ошибку, если продукта нет. */
 export const loadProductInfo = (loc: Locale, slug: string): Promise<ProductInfoData> => {

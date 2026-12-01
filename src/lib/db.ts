@@ -48,6 +48,21 @@ const SCHEMA = `
   );
 
   CREATE INDEX IF NOT EXISTS idx_custom_food_ingredients_food ON custom_food_ingredients(food_id);
+
+  -- Установленные пакеты продуктов (lib/catalog/packs.ts). Сами данные пакета —
+  -- в базе каталога и в файле packs/<id>.json папки приложения; здесь — реестр,
+  -- по которому пакеты накатываются заново после обновления базы каталога и
+  -- скачиваются повторно после восстановления бэкапа на другом устройстве.
+  CREATE TABLE IF NOT EXISTS installed_packs (
+    id            TEXT PRIMARY KEY,
+    version       INTEGER NOT NULL,
+    title         TEXT NOT NULL,              -- JSON { en, ru, ... }
+    url           TEXT,                       -- откуда скачан (NULL — импорт из файла)
+    sha256        TEXT,
+    product_count INTEGER NOT NULL,
+    added_ids     TEXT NOT NULL DEFAULT '[]', -- JSON: id продуктов, которых не было в каталоге
+    installed_at  TEXT NOT NULL
+  );
 `;
 
 // Для установок, где таблица diary уже существовала до появления колонки

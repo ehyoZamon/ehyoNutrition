@@ -35,6 +35,7 @@ import {
 } from "@/lib/statistics";
 
 import { getCatalogProductsByIds, type CatalogProduct } from "@/lib/productsIndex";
+import { useCatalogVersion } from "@/lib/catalog/catalogEvents";
 
 // Графики (recharts — самая тяжёлая библиотека в приложении) грузятся отдельным
 // чанком параллельно с данными статистики; пока код не пришёл — пустая карточка
@@ -97,6 +98,8 @@ const StatisticsClient = () => {
 
   // Продукты каталога, встречающиеся в записях периода (догружаются вместе со статистикой)
   const [productMap, setProductMap] = useState<Map<number, CatalogProduct>>(() => new Map());
+  // меняется после импорта/удаления пакета продуктов — статистика пересчитывается
+  const catalogVersion = useCatalogVersion();
 
   useEffect(() => {
     getUserProfile()
@@ -201,7 +204,7 @@ const StatisticsClient = () => {
     return () => {
       cancelled = true;
     };
-  }, [range, locale, dateLocale, diaryVersion]);
+  }, [range, locale, dateLocale, diaryVersion, catalogVersion]);
 
   // ---- Витамины и минералы ----
   // Стартует после основной загрузки (stats): SQLite-соединение одно,

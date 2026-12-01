@@ -63,6 +63,7 @@ import {
 import { requestWaterReminderSync } from "@/lib/waterReminders";
 
 import { getCatalogProductsByIds } from "@/lib/productsIndex";
+import { useCatalogVersion } from "@/lib/catalog/catalogEvents";
 
 // Шторки открываются по действию пользователя — их код грузится отдельным чанком,
 // не задерживая первый показ дневника.
@@ -219,6 +220,8 @@ const dateFnsLocale = useMemo(() => (locale === "ru" ? ru : enUS), [locale]);
   // догружаются из справочной базы вместе с записями (loadEntriesForDate),
   // весь каталог в память не загружается.
   const [dayProducts, setDayProducts] = useState<Map<number, DiaryProduct>>(() => new Map());
+  // меняется после импорта/удаления пакета продуктов — записи дня перечитываются
+  const catalogVersion = useCatalogVersion();
 
   const productMap = useMemo(() => {
     const map = new Map<number, DiaryProduct>(dayProducts);
@@ -381,7 +384,9 @@ const dateFnsLocale = useMemo(() => (locale === "ru" ? ru : enUS), [locale]);
       setDayProducts(catalogProducts);
       setEntryList(mapped);
     },
-    [customFoods, locale, unitLabels]
+    // catalogVersion — после импорта пакета продукты дня берутся из обновлённого каталога
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [customFoods, locale, unitLabels, catalogVersion]
   );
 
   // ---- Загрузка "покрашенных" дат для текущей сетки календаря ----

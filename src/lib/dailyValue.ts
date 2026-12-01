@@ -46,6 +46,7 @@ import {
 import { loadProductDetails, ProductDetail } from "@/lib/productDetail";
 import { queryTopProductsIndex, type TopIndexEntry } from "@/lib/catalog/catalogQueries";
 import { getCatalogProductsBySlugs } from "@/lib/productsIndex";
+import { onCatalogChanged } from "@/lib/catalog/catalogEvents";
 import { parseAmount } from "@/lib/nutrientFormat";
 
 // --- UL mode/note now live directly on vitaminDRI.json ------------------
@@ -904,6 +905,7 @@ export type TopProductForNutrient = {
 // (locale, nutrient slug) for the life of the page. The catalog itself
 // (`allProducts`) is static per locale, so it's never part of the cache key.
 const topProductsCache = new Map<string, Promise<TopProductForNutrient[]>>();
+onCatalogChanged(() => topProductsCache.clear()); // в каталоге могли появиться продукты из топа
 
 // Продукты для рейтинга берутся из базы каталога сами (по slug из top_products),
 // поэтому вызывающему коду больше не нужно держать в памяти весь каталог.

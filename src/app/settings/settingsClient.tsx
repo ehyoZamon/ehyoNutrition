@@ -16,6 +16,7 @@ import {
   saveUserProfile,
 } from "@/lib/userProfile";
 import { BackupError, exportBackup, importBackup } from "@/lib/backup";
+import ProductPacksSettings from "@/components/settings/productPacksSettings";
 import {
   AnalyticsEvent,
   isAnalyticsEnabled,
@@ -36,8 +37,8 @@ const MIN_BIRTH_YEAR = 1900;
 
 type SaveState = "idle" | "saving" | "saved" | "error";
 type FieldKey = "birthDate" | "weight" | "height";
-type Screen = "backup" | "reminders";
-const SCREENS: Screen[] = ["backup", "reminders"];
+type Screen = "backup" | "reminders" | "packs";
+const SCREENS: Screen[] = ["backup", "reminders", "packs"];
 
 const readScreen = (): Screen | null => {
   const hash = window.location.hash.slice(1) as Screen;
@@ -465,7 +466,9 @@ const SettingsClient = () => {
       ? t("backupTitle")
       : screen === "reminders"
         ? t("remindersTitle")
-        : t("title");
+        : screen === "packs"
+          ? t("packsTitle")
+          : t("title");
 
   return (
     <div className={styles["main-layout"]} ref={layoutRef}>
@@ -619,6 +622,7 @@ const SettingsClient = () => {
             </div>
 
             <div className={styles["list-group"]}>
+              <NavRow label={t("packsTitle")} onClick={() => openScreen("packs")} />
               <NavRow label={t("backupTitle")} onClick={() => openScreen("backup")} />
             </div>
 
@@ -678,6 +682,13 @@ const SettingsClient = () => {
           <div className={styles["screen"]}>
             <WaterReminderSettingsBlock />
             <MealReminderSettingsBlock />
+          </div>
+        )}
+
+        {/* ---------- Пакеты продуктов ---------- */}
+        {screen === "packs" && (
+          <div className={styles["screen"]}>
+            <ProductPacksSettings />
           </div>
         )}
 

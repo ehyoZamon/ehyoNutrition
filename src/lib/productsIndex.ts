@@ -13,6 +13,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { CUSTOM_SLUG_PREFIX, loadCustomFoods, useCustomFoodsVersion } from "@/lib/customFoods";
+import { onCatalogChanged, useCatalogVersion } from "@/lib/catalog/catalogEvents";
 import {
   loadCatalogProductsByIds,
   loadCatalogProductsBySlugs,
@@ -182,6 +183,13 @@ export function loadCatalogCategories(): Promise<string[]> {
   return categoriesPromise;
 }
 
+// Импортировали / удалили пакет продуктов — все кеши каталога устарели
+onCatalogChanged(() => {
+  productCache.clear();
+  allHitsPromise = null;
+  categoriesPromise = null;
+});
+
 /** Прогрев: первая страница пустого поиска (для мгновенного открытия списков). */
 export async function prefetchProductSearch(locale: string, pageSize = 100): Promise<void> {
   const { list } = await loadAllHits();
@@ -232,6 +240,8 @@ export function useProductSearch(params: {
   } = params;
 
   const customVersion = useCustomFoodsVersion();
+  // меняется после импорта/удаления пакета продуктов — поиск выполняется заново
+  const catalogVersion = useCatalogVersion();
   const [custom, setCustom] = useState<{ key: string; list: CustomProduct[] } | null>(null);
   const customKey = `${locale}:${customVersion}:${includeCustom}`;
 
@@ -259,11 +269,12 @@ export function useProductSearch(params: {
   const customList = custom?.key === customKey ? custom.list : null;
   const categoriesKey = categories ? categories.join("\u0001") : "";
   const pinnedKey = pinnedSlugs ? pinnedSlugs.join("\u0001") : "";
-  const searchKey = `${toCatalogLocale(locale)}|${query}|${categoriesKey}|${pinnedKey}|${customKey}|${withCategory}`;
+  const searchKey = `${toCatalogLocale(locale)}|${query}|${categoriesKey}|${pinnedKey}|${customKey}|${withCategory}|${catalogVersion}`;
 
   const [result, setResult] = useState<{ key: string; hits: SearchHit[] } | null>(null);
-  const [products, setProducts] = useState<{ locale: string; map: Map<number, CatalogProduct> }>({
+  const [products, setProducts] = useState<{ locale: string; version: number; map: Map<number, CatalogProduct> }>({
     locale,
+    version: catalogVersion,
     map: new Map(),
   });
 
@@ -315,26 +326,28 @@ export function useProductSearch(params: {
       .then((found) => {
         if (cancelled) return;
         setProducts((prev) => {
-          const base = prev.locale === locale ? prev.map : new Map<number, CatalogProduct>();
-          let changed = prev.locale !== locale;
+          const same = prev.locale === locale && prev.version === catalogVersion;
+          const base = same ? prev.map : new Map<number, CatalogProduct>();
+          let changed = !same;
           for (const id of ids) if (!base.has(id) && found.has(id)) changed = true;
           if (!changed) return prev;
           const map = new Map(base);
           found.forEach((p, id) => map.set(id, p));
-          return { locale, map };
+          return { locale, version: catalogVersion, map };
         });
       })
       .catch((e) => console.error("Не удалось загрузить продукты:", e));
     return () => {
       cancelled = true;
     };
-  }, [enabled, hits, visibleCount, locale]);
+  }, [enabled, hits, visibleCount, locale, catalogVersion]);
 
   const merged = useMemo(() => {
-    const map = new Map(products.locale === locale ? products.map : []);
+    const fresh = products.locale === locale && products.version === catalogVersion;
+    const map = new Map(fresh ? products.map : []);
     for (const p of customList ?? []) map.set(p.id, p);
     return map;
-  }, [products, customList, locale]);
+  }, [products, customList, locale, catalogVersion]);
 
   return { hits, products: merged, customFoods: customList ?? [] };
 }

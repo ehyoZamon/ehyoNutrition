@@ -10,12 +10,19 @@
 //
 // Копирование происходит при первом запуске и после обновления приложения, если
 // версия каталога (CATALOG_VERSION, генерируется вместе с базой) не совпадает с
-// meta.version в уже скопированной базе. База только для чтения: в неё ничего
-// не пишем, поэтому пользовательские данные (app_db) и бэкап она не затрагивает.
+// meta.version в уже скопированной базе.
+//
+// Пишет в базу только импорт пакетов продуктов (lib/catalog/packs.ts). Список
+// установленных пакетов хранится в app_db, а их файлы — в папке приложения,
+// поэтому после перекопирования базы пакеты накатываются заново
+// (ensurePacksApplied). Пользовательские данные (app_db) и бэкап база каталога
+// не затрагивает.
 
 import type { SQLiteDBConnection } from "@capacitor-community/sqlite";
+import { Capacitor } from "@capacitor/core";
 import { ensureSqliteReady, getSqlite, openNamedConnection } from "@/lib/db";
 import { CATALOG_VERSION } from "./catalogVersion";
+import type { CatalogWriter, Statement } from "./packImport";
 
 /** Имя базы для плагина: файл catalogSQLite.db -> "catalog". */
 const CATALOG_DB = "catalog";
@@ -54,8 +61,13 @@ async function _initCatalog(): Promise<SQLiteDBConnection> {
     await closeCatalog();
   }
 
-  // Первый запуск или обновление: копируем из assets (overwrite = true).
-  // copyFromAssets копирует все базы из assets/databases — там лежит только каталог.
+  return copyFromAssetsAndOpen();
+}
+
+// Копирует базу из assets (overwrite = true) и открывает её.
+// copyFromAssets копирует все базы из assets/databases — там лежит только каталог.
+async function copyFromAssetsAndOpen(): Promise<SQLiteDBConnection> {
+  const sqlite = getSqlite();
   const started = Date.now();
   await sqlite.copyFromAssets(true);
   const db = await openNamedConnection(CATALOG_DB);
@@ -93,6 +105,52 @@ function rows<T>(values: unknown[] | undefined): T[] {
   const list = (values ?? []) as Record<string, unknown>[];
   return (list.length > 0 && "ios_columns" in list[0] ? list.slice(1) : list) as T[];
 }
+
+/**
+ * Перекопирует базу из assets заново (удаление/обновление пакета: база
+ * возвращается к исходной, затем пакеты накатываются повторно).
+ * Запросы, пришедшие во время копирования, ждут его окончания.
+ */
+export function recopyCatalog(): Promise<SQLiteDBConnection> {
+  const run = (async () => {
+    await (initPromise ?? Promise.resolve()).catch(() => {});
+    await ensureSqliteReady();
+    await closeCatalog();
+    return copyFromAssetsAndOpen();
+  })();
+  initPromise = run
+    .then((db) => {
+      conn = db;
+      return db;
+    })
+    .catch((err) => {
+      initPromise = null;
+      throw err;
+    });
+  conn = null;
+  return initPromise;
+}
+
+/** Запись в базу каталога для импорта пакетов: всё одной транзакцией. */
+export const catalogWriter: CatalogWriter = {
+  query: (sql, values) => catalogQuery(sql, values),
+  async runInTransaction(statements: Statement[], chunkSize = 500) {
+    const db = await initCatalog();
+    await db.beginTransaction();
+    try {
+      for (let i = 0; i < statements.length; i += chunkSize) {
+        const chunk = statements.slice(i, i + chunkSize);
+        await db.executeSet(chunk as never[], false);
+      }
+      await db.commitTransaction();
+    } catch (err) {
+      await db.rollbackTransaction().catch(() => {});
+      throw err;
+    }
+    // Web (jeep-sqlite): база живёт в памяти — сохраняем в IndexedDB
+    if (Capacitor.getPlatform() === "web") await getSqlite().saveToStore(CATALOG_DB);
+  },
+};
 
 /** SELECT к базе каталога. */
 export async function catalogQuery<T>(sql: string, values: unknown[] = []): Promise<T[]> {

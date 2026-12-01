@@ -14,6 +14,7 @@
 // поэтому повторное открытие продукта/дня мгновенное.
 
 import { queryProductDetails } from "@/lib/catalog/catalogQueries";
+import { onCatalogChanged } from "@/lib/catalog/catalogEvents";
 
 export type ProductNutrient = {
   // "calories" is the only nutrient with a string id; every other row uses a
@@ -43,6 +44,7 @@ export type ProductLocale = "en" | "ru";
 
 // Кеш ключится только по slug: язык интерфейса на загрузку не влияет.
 const cache = new Map<string, Promise<ProductDetail | null>>();
+onCatalogChanged(() => cache.clear()); // импортировали/удалили пакет продуктов
 
 // --- склейка запросов одного тика в один SQL-запрос ---
 type Pending = { resolve: (d: ProductDetail | null) => void };
