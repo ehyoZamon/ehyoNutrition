@@ -44,6 +44,22 @@ const ProductDetailSheet = dynamic(() => import("@/components/ProductDetailSheet
   ssr: false,
 });
 
+// Группировка по категориям (порядок групп — по первому появлению в выдаче).
+// Передаётся в useProductSearch как arrange: данные догружаются ровно в том
+// порядке, в котором строки показываются. Функция модуля — стабильная ссылка.
+function groupByCategory(hits: SearchHit[]): SearchHit[] {
+  const map = new Map<string, SearchHit[]>();
+  for (const hit of hits) {
+    let arr = map.get(hit.category);
+    if (!arr) {
+      arr = [];
+      map.set(hit.category, arr);
+    }
+    arr.push(hit);
+  }
+  return Array.from(map.values()).flat();
+}
+
 // memo: при подгрузке следующих 100 перерисовываются только новые строки,
 // а не весь список.
 const ProductRow = memo(function ProductRow({
@@ -163,6 +179,7 @@ const ProductsClient = () => {
     query: deferredSearch,
     categories: requestedCategories,
     visibleCount,
+    arrange: groupByCategory,
   });
 
   // Меню: "Моя еда" (если есть свои блюда) — первым чипом, затем категории каталога
@@ -190,21 +207,8 @@ const ProductsClient = () => {
     if (selectedCategory && catalogCategories && hits && !activeChip) setSelectedCategory(null);
   }, [selectedCategory, catalogCategories, hits, activeChip]);
 
-  // Группировка по категориям (порядок групп — по первому появлению в выдаче).
-  // Работает с лёгкими попаданиями { id, category }, без полных данных продуктов.
-  const groupedHits = useMemo(() => {
-    if (!effectiveHits) return null;
-    const map = new Map<string, SearchHit[]>();
-    for (const hit of effectiveHits) {
-      let arr = map.get(hit.category);
-      if (!arr) {
-        arr = [];
-        map.set(hit.category, arr);
-      }
-      arr.push(hit);
-    }
-    return Array.from(map.values()).flat();
-  }, [effectiveHits]);
+  // Попадания уже сгруппированы по категориям (arrange: groupByCategory выше)
+  const groupedHits = effectiveHits;
 
   const total = groupedHits?.length ?? 0;
 

@@ -227,6 +227,12 @@ export function useProductSearch(params: {
   enabled?: boolean;
   /** нужна ли категория в попаданиях (для группировки списка) */
   withCategory?: boolean;
+  /**
+   * Порядок, в котором экран показывает попадания (например, группировка по
+   * категориям). Данные догружаются именно в этом порядке — иначе видимая часть
+   * списка и загруженная разойдутся. Должна быть стабильной (функция модуля).
+   */
+  arrange?: (hits: SearchHit[]) => SearchHit[];
 }): ProductSearchState {
   const {
     locale,
@@ -237,6 +243,7 @@ export function useProductSearch(params: {
     visibleCount,
     enabled = true,
     withCategory = true,
+    arrange,
   } = params;
 
   const customVersion = useCustomFoodsVersion();
@@ -301,7 +308,7 @@ export function useProductSearch(params: {
         }
         if (pinned.length > 0) hits = pinned.concat(hits.filter((h) => !seen.has(h.id)));
       }
-      return hits;
+      return arrange ? arrange(hits) : hits;
     })()
       .then((hits) => {
         if (!cancelled) setResult({ key: searchKey, hits });
@@ -317,7 +324,7 @@ export function useProductSearch(params: {
 
   const hits = result?.key === searchKey ? result.hits : null;
 
-  // Догрузка полных данных для видимой части
+  // Догрузка полных данных для видимой части (hits уже в порядке показа — см. arrange)
   useEffect(() => {
     if (!enabled || !hits) return;
     const ids = hits.slice(0, visibleCount).map((h) => h.id).filter((id) => id > 0);
