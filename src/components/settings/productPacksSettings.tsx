@@ -22,6 +22,10 @@ import {
   type PackProgress,
 } from "@/lib/catalog/packs";
 
+// Кнопка «Установить из файла» (ручная установка .json/.json.gz — удобно для
+// проверки пакета до выкладки на сервер). Пользователям не показываем.
+const SHOW_FILE_IMPORT = false;
+
 type Busy = { id: string; progress: PackProgress | null } | null;
 type Status = { kind: "ok" | "error"; text: string } | null;
 type Confirm = { pack: InstalledPack; diaryCount: number } | null;
@@ -219,23 +223,27 @@ export default function ProductPacksSettings() {
         ))
       )}
 
-      <button
-        type="button"
-        className={styles["btn"]}
-        disabled={isBusy}
-        onClick={() => fileRef.current?.click()}
-      >
-        {busy?.id === "__file__" ? progressText(busy.progress) : t("fromFile")}
-      </button>
-      <input
-        ref={fileRef}
-        type="file"
-        accept=".json,.gz,application/json,application/gzip"
-        className={styles["file-input"]}
-        tabIndex={-1}
-        aria-hidden="true"
-        onChange={handleFile}
-      />
+      {SHOW_FILE_IMPORT && (
+        <>
+          <button
+            type="button"
+            className={styles["btn"]}
+            disabled={isBusy}
+            onClick={() => fileRef.current?.click()}
+          >
+            {busy?.id === "__file__" ? progressText(busy.progress) : t("fromFile")}
+          </button>
+          <input
+            ref={fileRef}
+            type="file"
+            accept=".json,.gz,application/json,application/gzip"
+            className={styles["file-input"]}
+            tabIndex={-1}
+            aria-hidden="true"
+            onChange={handleFile}
+          />
+        </>
+      )}
 
       {status && (
         <p

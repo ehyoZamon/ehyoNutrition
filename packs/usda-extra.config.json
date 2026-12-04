@@ -15,6 +15,6 @@
     "en": "usda-extra/productInfoUSDAPacket.zip",
     "ru": "usda-extra/productInfoUSDAPacketRu.zip"
   },
-  "out": "../dist/packs",
-  "baseUrl": "https://cdn.example.com/nutridiary/packs/"
+  "out": "C:/Users/R.Mirzobakhtiyor/Desktop/ehyozamon/nutridiary-packs/packs",
+  "baseUrl": "https://ehyozamon.github.io/nutridiary-packs/packs/"
 }

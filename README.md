@@ -152,5 +152,5 @@ Firebase Console → Analytics:
 - Опиши сбор в политике конфиденциальности и в Data safety (Google Play / RuStore).
 - Данные в Firebase появляются с задержкой до нескольких часов; DebugView показывает сразу.
 
-
-npm run build:pack -- packs/usda-extra.config.json
+## Собирает дополнительные пакеты продуктов
+npm run build:pack -- packs/usda-extra.config.json 
