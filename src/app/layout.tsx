@@ -14,7 +14,6 @@ import PagePrefetcher from "@/components/pageTransition/PagePrefetcher";
 import AnalyticsTracker from "@/components/AnalyticsTracker";
 import BottomNav from "@/components/bottomNav/BottomNav";
 import { Signika, Inter } from "next/font/google";
-import { DECOR_BOOT_SCRIPT } from "@/lib/decor";
 import MealReminderSync from "@/components/MealReminderSync";
 
 const signika = Signika({
@@ -69,6 +68,16 @@ const THEME_BOOT_SCRIPT =
   "try{var p=localStorage.getItem('app_theme');" +
   "if(p==='dark'||(p!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches))" +
   "document.documentElement.classList.add('dark')}catch(e){}";
+
+// Сезонное оформление (lib/decor.ts): вставляет сохранённый CSS токенов до первой
+// отрисовки, если декор включён и сегодня в его датах. Ключи — как в lib/decor.ts.
+const DECOR_BOOT_SCRIPT =
+  "try{if(localStorage.getItem('decor_enabled')!=='0'){" +
+  "var w=(localStorage.getItem('decor_window')||'').split('|'),d=new Date()," +
+  "t=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);" +
+  "var c=localStorage.getItem('decor_css');" +
+  "if(c&&w[0]&&w[0]<=t&&t<=w[1]){var s=document.createElement('style');s.id='decor-tokens';" +
+  "s.textContent=c;document.head.appendChild(s)}}}catch(e){}";
 
 export default function RootLayout({
   children,

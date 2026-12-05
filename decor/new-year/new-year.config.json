@@ -1,8 +1,8 @@
 {
   "id": "new-year",
-  "version": 1,
-  "start": "2026-12-20",
-  "end": "2027-01-10",
+  "version": 2,
+  "start": "2026-12-01",
+  "end": "2027-01-05",
   "minAppVersion": "1.0.0",
   "out": "../../dist/decor",
   "assets": {

@@ -498,12 +498,6 @@ export function initDecor(): () => void {
   };
 }
 
-/** Скрипт для <head>: применяет сохранённые токены до первой отрисовки.
- *  Вставляет только CSS, который приложение само собрало из проверенных значений. */
-export const DECOR_BOOT_SCRIPT =
-  "try{if(localStorage.getItem('decor_enabled')!=='0'){" +
-  "var w=(localStorage.getItem('decor_window')||'').split('|'),d=new Date()," +
-  "t=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);" +
-  "var c=localStorage.getItem('decor_css');" +
-  "if(c&&w[0]&&w[0]<=t&&t<=w[1]){var s=document.createElement('style');s.id='decor-tokens';" +
-  "s.textContent=c;document.head.appendChild(s)}}}catch(e){}";
+// Скрипт для <head>, который применяет сохранённые токены до первой отрисовки,
+// лежит в app/layout.tsx (DECOR_BOOT_SCRIPT): layout — серверный компонент и не
+// может импортировать этот модуль. Ключи localStorage там те же, что здесь.
