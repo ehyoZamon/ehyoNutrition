@@ -251,7 +251,11 @@
     "privacyPolicy": "Privacy policy",
     "version": "Version",
     "remindersTitle": "Reminders",
-    "back": "Back"
+    "back": "Back",
+    "themeTitle": "Theme",
+    "themeSystem": "System",
+    "themeLight": "Light",
+    "themeDark": "Dark"
   },
   "Statistics": {
     "title": "Statistics",
@@ -487,6 +491,7 @@
     "notifBodyFallback": "Check today's Daily Plan"
   },
   "ProductPacks": {
+    "nothingFoundHint": "You can download additional food packs <link>here</link>.",
     "packsHint": "Extend the food database: download a pack and its foods appear in search, the diary and statistics.",
     "available": "Available to download",
     "installed": "Installed",

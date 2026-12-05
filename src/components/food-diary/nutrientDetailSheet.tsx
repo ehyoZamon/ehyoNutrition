@@ -216,8 +216,8 @@ const NutrientDetailSheet = ({
                   className={styles["warning"]}
                   style={
                     severity === "danger"
-                      ? { color: "rgb(217, 33, 33)", fontWeight: 600 }
-                      : { color: "#F59E0B", fontWeight: 600 }
+                      ? { color: "var(--color-danger)", fontWeight: 600 }
+                      : { color: "var(--color-amber)", fontWeight: 600 }
                   }
                 >
                   {severity === "danger" ? "⚠" : <span className={styles['info-circle']}>ℹ</span>}{" "}

@@ -210,6 +210,7 @@ export default function AddFoodProvider({ children }: { children: ReactNode }) {
           onSelectProduct={handleSelectProduct}
           onCreateFood={handleCreateFoodOpen}
           onEditCustom={(product: DiaryProduct) => editCustomFood(product.id)}
+          showPacksHint
         />
 
         <CreateFoodSheet

@@ -8,13 +8,13 @@
     padding: 0;
     gap: 24px;
     overflow-y: auto;
-    background-color: #fefefe;
+    background-color: var(--color-bg);
 }
 
 .header{
   padding-top: max(20px, calc(env(safe-area-inset-top) + 20px));
   padding-bottom: 10px;
-  background: #fefefe;
+  background: var(--color-bg);
   z-index: 10;
   position: relative;
   width: 100%;
@@ -30,7 +30,7 @@
   font-size: 24px;
   line-height: 86%;
   text-align: center;
-  color: #696969;
+  color: var(--color-text);
   padding: 0;
   margin: 0;
 }
@@ -42,7 +42,7 @@
   gap: 4px;
   padding: 4px;
   border-radius: 16px;
-  background: #f4f4f4;
+  background: var(--color-surface);
 }
 
 .period-tab{
@@ -54,14 +54,14 @@
   cursor: pointer;
   font-family: var(--second-family);
   font-size: 14px;
-  color: #999;
+  color: var(--color-text-muted);
 }
 
 .period-tab--active{
-  background: #fff;
-  color: #7bc47f;
+  background: var(--color-white);
+  color: var(--color-green-dark);
   font-weight: 600;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 1px 4px var(--color-black-a08);
 }
 
 .main-layout .content-container{
@@ -100,20 +100,20 @@
     font-family: var(--second-family);
     font-size: 16px;
     line-height: 150%;
-    color: #777;
+    color: var(--color-text-soft);
     text-align: center;
 }
 
 .empty-hint{
     font-size: 14px;
-    color: #999;
+    color: var(--color-text-muted);
 }
 
 .loading{
     padding: 48px 0;
     font-family: var(--second-family);
     font-size: 14px;
-    color: #999;
+    color: var(--color-text-muted);
     text-align: center;
 }
 
@@ -123,7 +123,7 @@
 }
 
 *::-webkit-scrollbar-thumb {
-  background-color: #ccc;
+  background-color: var(--color-gray-light);
 }
 
 *::-webkit-scrollbar-track {

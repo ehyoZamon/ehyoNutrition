@@ -33,9 +33,14 @@ import { AnalyticsEvent, track } from "@/lib/analytics";
 import { CUSTOM_CATEGORY, customCategoryLabel } from "@/lib/customFoods";
 import { useAddFood } from "@/components/food-diary/addFoodProvider";
 import CustomFoodEditButton from "@/components/food-diary/customFoodEditButton";
+import { usePageTransition } from "@/components/pageTransition/PageTransition";
 
 /** Сколько продуктов дорисовываем за один раз при прокрутке. */
 const PAGE_SIZE = 100;
+
+// Подсказка «скачайте пакеты продуктов» под «Ничего не найдено» — только если
+// в сборке задан адрес пакетов (иначе ссылка вела бы на пустой экран).
+const PACKS_ENABLED = Boolean(process.env.NEXT_PUBLIC_PACKS_INDEX_URL);
 
 // Шторка состава продукта открывается по нажатию — код грузится отдельным чанком
 // (заранее, в простое после отрисовки списка, см. useIdlePreload ниже).
@@ -122,6 +127,8 @@ const ProductsClient = () => {
   const catalogCategoryName = useCategoryName();
   const locale = useLocale();
   const { editCustomFood } = useAddFood();
+  const { navigate } = usePageTransition();
+  const tPacks = useTranslations("ProductPacks");
   const editLabel = t.has("edit") ? t("edit") : locale === "ru" ? "Изменить" : "Edit";
   // Свои блюда идут в поиске как отдельная "категория" (см. lib/productsIndex.ts)
   const categoryName = useCallback(
@@ -351,6 +358,21 @@ const ProductsClient = () => {
             <div className={styles["empty-state"]}>
               <Image src="/nothing-found.svg" alt="nothing-found" width={40} height={40} />
               {t("nothingFound")}
+              {PACKS_ENABLED && (
+                <p className={styles["packs-hint"]}>
+                  {tPacks.rich("nothingFoundHint", {
+                    link: (chunks) => (
+                      <button
+                        type="button"
+                        className={styles["packs-link"]}
+                        onClick={() => navigate("/settings#packs", "right")}
+                      >
+                        {chunks}
+                      </button>
+                    ),
+                  })}
+                </p>
+              )}
             </div>
           )}
         </div>

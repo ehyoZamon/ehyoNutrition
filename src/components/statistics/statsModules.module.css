@@ -1,6 +1,6 @@
 .card {
   width: 100%;
-  background: #fff;
+  background: var(--color-white);
   border-radius: 20px;
   box-sizing: border-box;
 }
@@ -11,7 +11,7 @@
   font-weight: 700;
   font-size: 20px;
   line-height: 110%;
-  color: #696969;
+  color: var(--color-text);
 }
 
 /* ---- Summary cards ---- */
@@ -29,7 +29,7 @@
   gap: 4px;
   padding: 14px 14px 12px;
   border-radius: 20px;
-  background: #fbf3e7;
+  background: var(--color-cream-light);
   box-sizing: border-box;
 }
 
@@ -38,30 +38,30 @@
   font-weight: 700;
   font-size: 22px;
   line-height: 110%;
-  color: #696969;
+  color: var(--color-text);
 }
 
 .summary-label {
   font-family: var(--second-family);
   font-size: 12px;
   line-height: 130%;
-  color: #999;
+  color: var(--color-text-muted);
 }
 
 .summary-item--green .summary-value {
-  color: #7bc47f;
+  color: var(--color-green-dark);
 }
 
 .summary-item--purple .summary-value {
-  color: #8b85d6;
+  color: var(--color-accent-dark);
 }
 
 .summary-item--blue .summary-value {
-  color: #5aa6dc;
+  color: var(--color-water);
 }
 
 .summary-item--coral .summary-value {
-  color: #ff7a5c;
+  color: var(--color-coral-text);
 }
 
 /* ---- Meals donut ---- */
@@ -86,13 +86,13 @@
   font-family: var(--font-family);
   font-weight: 700;
   font-size: 20px;
-  color: #696969;
+  color: var(--color-text);
 }
 
 .donut-unit {
   font-family: var(--second-family);
   font-size: 11px;
-  color: #999;
+  color: var(--color-text-muted);
 }
 
 .legend {
@@ -109,7 +109,7 @@
   gap: 8px;
   font-family: var(--second-family);
   font-size: 13px;
-  color: #696969;
+  color: var(--color-text);
 }
 
 .legend-dot {
@@ -124,7 +124,7 @@
 }
 
 .legend-value {
-  color: #999;
+  color: var(--color-text-muted);
   font-size: 12px;
 }
 
@@ -163,7 +163,7 @@
   align-items: center;
   justify-content: center;
   border-radius: 14px;
-  background: #fff2f0;
+  background: var(--color-coral-bg);
 }
 
 .top-img img {
@@ -182,7 +182,7 @@
 .top-name {
   font-family: var(--second-family);
   font-size: 15px;
-  color: #000;
+  color: var(--color-black);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -191,28 +191,28 @@
 .top-sub {
   font-family: var(--second-family);
   font-size: 12px;
-  color: #999;
+  color: var(--color-text-muted);
 }
 
 .top-value {
   font-family: var(--second-family);
   font-size: 13px;
   font-weight: 600;
-  color: #696969;
+  color: var(--color-text);
   white-space: nowrap;
 }
 
 .top-bar {
   height: 6px;
   border-radius: 3px;
-  background: #f4f4f4;
+  background: var(--color-surface);
   overflow: hidden;
 }
 
 .top-bar-fill {
   height: 100%;
   border-radius: 3px;
-  background: #91c788;
+  background: var(--color-primary);
 }
 
 /* ---- Vitamins / Minerals (NutrientSection) ---- */
@@ -220,18 +220,18 @@
 
 /* Цвета уровня: --bar — заливка, --track — фон полосы */
 .level--high {
-  --bar: #91c788;
-  --track: #eef6ec;
+  --bar: var(--color-primary);
+  --track: var(--color-green-pale);
 }
 
 .level--mid {
-  --bar: #f9a63b;
-  --track: #fdf0dc;
+  --bar: var(--color-orange-2);
+  --track: var(--color-cream-2);
 }
 
 .level--low {
-  --bar: #ff7a5c;
-  --track: #ffe6e0;
+  --bar: var(--color-coral);
+  --track: var(--color-coral-track);
 }
 
 .nutrient-top {
@@ -269,7 +269,7 @@
   gap: 6px;
   font-family: var(--second-family);
   font-size: 13px;
-  color: #696969;
+  color: var(--color-text);
 }
 
 .nutrient-name {
@@ -292,11 +292,11 @@
 }
 
 .delta--up {
-  color: #7bc47f;
+  color: var(--color-green-dark);
 }
 
 .delta--down {
-  color: #e5534b;
+  color: var(--color-error-bright);
 }
 
 .nutrient-bar {
@@ -337,7 +337,7 @@
 }
 
 .gauge-track {
-  stroke: #ececec;
+  stroke: var(--color-border-light-2);
 }
 
 .gauge-fill {
@@ -349,7 +349,7 @@
   font-family: var(--font-family);
   font-weight: 500;
   font-size: 20px;
-  fill: #696969;
+  fill: var(--color-text);
 }
 
 .trend {
@@ -360,7 +360,7 @@
 }
 
 .trend--flat {
-  color: #999;
+  color: var(--color-text-muted);
 }
 
 /* ---- footer ---- */
@@ -374,7 +374,7 @@
   cursor: pointer;
   font-family: var(--second-family);
   font-size: 13px;
-  color: #7bc47f;
+  color: var(--color-green-dark);
 }
 
 .nutrient-hint {
@@ -382,12 +382,12 @@
   font-family: var(--second-family);
   font-size: 13px;
   line-height: 140%;
-  color: #696969;
+  color: var(--color-text);
 }
 
 .nutrient-caption {
   margin: 6px 4px 0;
   font-family: var(--second-family);
   font-size: 11px;
-  color: #999;
+  color: var(--color-text-muted);
 }

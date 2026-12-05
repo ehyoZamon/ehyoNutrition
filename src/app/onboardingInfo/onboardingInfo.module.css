@@ -31,7 +31,7 @@
   line-height: 80%;
   letter-spacing: -0.01em;
   text-align: center;
-  color: #91c788;
+  color: var(--color-primary);
 }
 
 .step-dots {
@@ -46,12 +46,12 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background-color: rgba(0, 0, 0, 0.15);
+  background-color: var(--color-black-a15);
   transition: background-color 0.15s ease, transform 0.15s ease;
 }
 
 .step-dot--active {
-  background-color: #91c788;
+  background-color: var(--color-primary);
   transform: scale(1.2);
 }
 
@@ -79,7 +79,7 @@
   line-height: 130%;
   letter-spacing: -0.01em;
   text-align: center;
-  color: #696969;
+  color: var(--color-text);
   margin: 0;
 }
 
@@ -88,18 +88,18 @@
   max-width: 282px;
   min-height: 56px;
   border-radius: 16px;
-  border: 1px solid rgba(0, 0, 0, 0.1);
-  background-color: #f7f7f5;
+  border: 1px solid var(--color-black-a10);
+  background-color: var(--color-surface-light-3);
   font-family: var(--font-family);
   font-size: 20px;
-  color: #696969;
+  color: var(--color-text);
   text-align: center;
   padding: 0 16px;
   outline: none;
 }
 
 .field-input:focus {
-  border-color: #91c788;
+  border-color: var(--color-primary);
 }
 
 .gender-row {
@@ -113,21 +113,21 @@
   flex: 1;
   min-height: 52px;
   border-radius: 16px;
-  border: 1px solid rgba(0, 0, 0, 0.1);
-  background-color: #f7f7f5;
+  border: 1px solid var(--color-black-a10);
+  background-color: var(--color-surface-light-3);
   font-family: var(--font-family);
   font-weight: 500;
   font-size: 16px;
-  color: rgba(0, 0, 0, 0.65);
+  color: var(--color-black-a65);
   cursor: pointer;
   transition: background-color 0.15s ease, border-color 0.15s ease,
     color 0.15s ease;
 }
 
 .gender-option--selected {
-  background-color: rgba(145, 199, 136, 0.15);
-  border-color: #91c788;
-  color: #4f7a48;
+  background-color: var(--color-primary-a15);
+  border-color: var(--color-primary);
+  color: var(--color-green-dark-2);
 }
 
 .footer-row {
@@ -144,7 +144,7 @@
   height: 48px;
   flex-shrink: 0;
   border-radius: 50%;
-  border: 1px solid rgba(0, 0, 0, 0.1);
+  border: 1px solid var(--color-black-a10);
   background: none;
   display: flex;
   align-items: center;
@@ -154,7 +154,7 @@
 
 .next-button {
   flex: 1;
-  background: #91c788;
+  background: var(--color-primary);
   border-radius: 24px;
   min-height: 72px;
   display: flex;
@@ -165,7 +165,7 @@
   font-weight: 600;
   font-size: 25px;
   letter-spacing: 0.05em;
-  color: #fff;
+  color: var(--color-on-primary);
   outline: none;
   border: none;
   text-decoration: none;
@@ -195,6 +195,11 @@
   transform: translateY(-50%);
   font-family: var(--font-family);
   font-size: 16px;
-  color: rgba(0, 0, 0, 0.4);
+  color: var(--color-text-muted);
   pointer-events: none;
+}
+
+/* Иконка-картинка: в тёмной теме осветляется (--filter-icon в globals.css) */
+.back-button img {
+  filter: var(--filter-icon);
 }

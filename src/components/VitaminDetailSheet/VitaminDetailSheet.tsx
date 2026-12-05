@@ -223,7 +223,7 @@ const VitaminDetailSheet = ({ slug, basicInfo, onClose }: Props) => {
                   style={{
                     fontFamily: "var(--font-family)",
                     fontSize: 12,
-                    color: "#9a9a9a",
+                    color: "var(--color-text-muted-2)",
                     textAlign: "center",
                     lineHeight: 1.35,
                     margin: "-4px 0 4px",

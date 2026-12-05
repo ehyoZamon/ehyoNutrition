@@ -140,7 +140,7 @@ export type DailyValueModuleProps = {
 /* ============================================================
    Color logic — a continuous red -> orange -> green gradient
    driven by the actual percent, instead of 3 hard thresholds.
-   0% = --dv-coral, 50% = --dv-orange, 100%+ = --dv-green, with
+   0% = --color-coral, 50% = --color-orange, 100%+ = --color-green, with
    everything in between linearly blended. Reads the real colors
    from CSS custom properties (so it always matches the design
    system / theme) with hardcoded fallbacks for SSR, where
@@ -150,17 +150,17 @@ export type DailyValueModuleProps = {
 type RGB = [number, number, number];
 
 const FALLBACK_STOPS: { coral: RGB; orange: RGB; green: RGB; danger: RGB; info: RGB } = {
-  coral: [255, 107, 107],
-  orange: [255, 169, 77],
-  green: [81, 207, 102],
+  coral: [255, 122, 92], // --color-coral
+  orange: [240, 169, 58], // --color-orange
+  green: [145, 199, 136], // --color-green (= --color-primary)
   // Distinct from `coral` (which just means "low intake") — this flags an
   // actual overdose (consumed > UL), so it needs to read as a different,
   // more urgent signal even though both are "red-ish".
-  danger: [217, 33, 33],
+  danger: [217, 33, 33], // --color-danger
   // Used for "over UL, but only a supplement-only limit crossed from whole
   // food" (see vitaminDRI.json's per-entry ulMode) — worth noticing, not worth alarming over,
   // so it's a calm blue rather than red/orange.
-  info: [74, 144, 217],
+  info: [74, 144, 217], // --color-info
 };
 
 function parseColorToRgb(raw: string): RGB | null {
@@ -195,7 +195,7 @@ function rgbString(rgb: RGB): string {
 }
 
 /**
- * Reads --dv-coral / --dv-orange / --dv-green from the document once on
+ * Reads --color-coral / --color-orange / --color-green (app/globals.css) from the document once on
  * mount (client-only), falling back to fixed hex values until then / on the
  * server, so this never breaks SSR. Exported so other components (e.g. the
  * nutrient-detail sheet) can render a ring with the exact same gradient
@@ -206,11 +206,11 @@ export function useGradientStops() {
 
   useEffect(() => {
     const computed = getComputedStyle(document.documentElement);
-    const coral = parseColorToRgb(computed.getPropertyValue("--dv-coral")) ?? FALLBACK_STOPS.coral;
-    const orange = parseColorToRgb(computed.getPropertyValue("--dv-orange")) ?? FALLBACK_STOPS.orange;
-    const green = parseColorToRgb(computed.getPropertyValue("--dv-green")) ?? FALLBACK_STOPS.green;
-    const danger = parseColorToRgb(computed.getPropertyValue("--dv-danger")) ?? FALLBACK_STOPS.danger;
-    const info = parseColorToRgb(computed.getPropertyValue("--dv-info")) ?? FALLBACK_STOPS.info;
+    const coral = parseColorToRgb(computed.getPropertyValue("--color-coral")) ?? FALLBACK_STOPS.coral;
+    const orange = parseColorToRgb(computed.getPropertyValue("--color-orange")) ?? FALLBACK_STOPS.orange;
+    const green = parseColorToRgb(computed.getPropertyValue("--color-green")) ?? FALLBACK_STOPS.green;
+    const danger = parseColorToRgb(computed.getPropertyValue("--color-danger")) ?? FALLBACK_STOPS.danger;
+    const info = parseColorToRgb(computed.getPropertyValue("--color-info")) ?? FALLBACK_STOPS.info;
     setStops({ coral, orange, green, danger, info });
   }, []);
 
@@ -322,7 +322,7 @@ export function CircleRing({
           cy={dimension / 2}
           r={radius}
           fill="none"
-          stroke="var(--dv-track)"
+          stroke="var(--color-ring-track)"
           strokeWidth={stroke}
         />
         {showPlanned && (
@@ -383,12 +383,12 @@ export function CircleRing({
             height: badgeSize,
             borderRadius: "50%",
             background: rgbString(stops.danger),
-            color: "#fff",
+            color: "var(--color-on-fill)",
             fontSize: Math.max(9, Math.round(badgeSize * 0.7)),
             fontWeight: 700,
             lineHeight: `${badgeSize}px`,
             textAlign: "center",
-            boxShadow: "0 0 0 2px var(--dv-track, #fff)",
+            boxShadow: "0 0 0 2px var(--color-ring-track)",
           }}
         >
           !
@@ -406,13 +406,13 @@ export function CircleRing({
             height: badgeSize,
             borderRadius: "50%",
             background: rgbString(stops.info),
-            color: "#fff",
+            color: "var(--color-on-fill)",
             fontSize: Math.max(9, Math.round(badgeSize * 0.7)),
             fontWeight: 700,
             fontStyle: "italic",
             lineHeight: `${badgeSize}px`,
             textAlign: "center",
-            boxShadow: "0 0 0 2px var(--dv-track, #fff)",
+            boxShadow: "0 0 0 2px var(--color-ring-track)",
           }}
         >
           i

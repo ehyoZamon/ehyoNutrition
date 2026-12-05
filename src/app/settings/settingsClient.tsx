@@ -17,6 +17,7 @@ import {
 } from "@/lib/userProfile";
 import { BackupError, exportBackup, importBackup } from "@/lib/backup";
 import ProductPacksSettings from "@/components/settings/productPacksSettings";
+import PrivacyPolicy from "@/components/settings/privacyPolicy";
 import {
   AnalyticsEvent,
   isAnalyticsEnabled,
@@ -26,6 +27,12 @@ import {
 import WaterReminderSettingsBlock from "@/components/settings/waterReminderSettings";
 import { requestWaterReminderSync } from "@/lib/waterReminders";
 import MealReminderSettingsBlock from "@/components/settings/mealReminderSettings";
+import {
+  ThemePreference,
+  getThemePreference,
+  setThemePreference,
+} from "@/components/NativeInit";
+import { DECOR_INDEX_URL, isDecorEnabled, setDecorEnabled } from "@/lib/decor";
 
 const DEFAULT_PROFILE: UserProfile = {
   name: "",
@@ -37,8 +44,8 @@ const MIN_BIRTH_YEAR = 1900;
 
 type SaveState = "idle" | "saving" | "saved" | "error";
 type FieldKey = "birthDate" | "weight" | "height";
-type Screen = "backup" | "reminders" | "packs";
-const SCREENS: Screen[] = ["backup", "reminders", "packs"];
+type Screen = "backup" | "reminders" | "packs" | "privacy";
+const SCREENS: Screen[] = ["backup", "reminders", "packs", "privacy"];
 
 const readScreen = (): Screen | null => {
   const hash = window.location.hash.slice(1) as Screen;
@@ -358,6 +365,29 @@ const SettingsClient = () => {
     if (e.key === "Enter") e.currentTarget.blur();
   };
 
+  // ---------- Тема ----------
+  // null до чтения настройки: select не мигает неверным значением
+  const [theme, setTheme] = useState<ThemePreference | null>(null);
+  useEffect(() => {
+    setTheme(getThemePreference());
+  }, []);
+
+  // ---------- Праздничное оформление ----------
+  const [decorOn, setDecorOn] = useState<boolean | null>(null);
+  useEffect(() => {
+    setDecorOn(isDecorEnabled());
+  }, []);
+
+  const handleDecorToggle = (checked: boolean) => {
+    setDecorOn(checked);
+    setDecorEnabled(checked);
+  };
+
+  const handleThemeChange = (value: ThemePreference) => {
+    setTheme(value);
+    setThemePreference(value);
+  };
+
   // ---------- Аналитика ----------
   // null, пока состояние не прочитано: переключатель не мигает неверным значением
   const [analyticsOn, setAnalyticsOn] = useState<boolean | null>(null);
@@ -450,7 +480,6 @@ const SettingsClient = () => {
   };
 
   const appVersion = process.env.NEXT_PUBLIC_APP_VERSION;
-  const privacyUrl = process.env.NEXT_PUBLIC_PRIVACY_URL;
 
   const saveText =
     saveState === "saving"
@@ -468,7 +497,9 @@ const SettingsClient = () => {
         ? t("remindersTitle")
         : screen === "packs"
           ? t("packsTitle")
-          : t("title");
+          : screen === "privacy"
+            ? t("privacyPolicy")
+            : t("title");
 
   return (
     <div className={styles["main-layout"]} ref={layoutRef}>
@@ -619,6 +650,41 @@ const SettingsClient = () => {
                 <span className={styles["list-label"]}>{t("systemLanguage")}</span>
                 <LanguageSwitcher />
               </div>
+              <label className={styles["list-row-static"]} htmlFor={`${uid}-theme`}>
+                <span className={styles["list-label"]}>{t("themeTitle")}</span>
+                <select
+                  id={`${uid}-theme`}
+                  className={styles["theme-select"]}
+                  disabled={theme === null}
+                  value={theme ?? "system"}
+                  onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
+                    handleThemeChange(e.target.value as ThemePreference)
+                  }
+                >
+                  <option value="system">{t("themeSystem")}</option>
+                  <option value="light">{t("themeLight")}</option>
+                  <option value="dark">{t("themeDark")}</option>
+                </select>
+              </label>
+              {DECOR_INDEX_URL && (
+                <label className={styles["list-row-static"]}>
+                  <span id={`${uid}-decor`} className={styles["list-label"]}>
+                    {t("decorTitle")}
+                  </span>
+                  <span className={styles["switch"]}>
+                    <input
+                      type="checkbox"
+                      role="switch"
+                      className={styles["switch-input"]}
+                      checked={decorOn ?? true}
+                      disabled={decorOn === null}
+                      onChange={(e: React.ChangeEvent<HTMLInputElement>) => handleDecorToggle(e.target.checked)}
+                      aria-labelledby={`${uid}-decor`}
+                    />
+                    <span className={styles["switch-slider"]} aria-hidden="true" />
+                  </span>
+                </label>
+              )}
             </div>
 
             <div className={styles["list-group"]}>
@@ -653,27 +719,15 @@ const SettingsClient = () => {
               {t("analyticsHint")}
             </p>
 
-            {(privacyUrl || appVersion) && (
-              <div className={styles["list-group"]}>
-                {privacyUrl && (
-                  <a
-                    className={styles["list-row"]}
-                    href={privacyUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    <span className={styles["list-label"]}>{t("privacyPolicy")}</span>
-                    <Chevron />
-                  </a>
-                )}
-                {appVersion && (
-                  <div className={styles["list-row-static"]}>
-                    <span className={styles["list-label"]}>{t("version")}</span>
-                    <span className={styles["list-value"]}>{appVersion}</span>
-                  </div>
-                )}
-              </div>
-            )}
+            <div className={styles["list-group"]}>
+              <NavRow label={t("privacyPolicy")} onClick={() => openScreen("privacy")} />
+              {appVersion && (
+                <div className={styles["list-row-static"]}>
+                  <span className={styles["list-label"]}>{t("version")}</span>
+                  <span className={styles["list-value"]}>{appVersion}</span>
+                </div>
+              )}
+            </div>
           </div>
         )}
 
@@ -689,6 +743,13 @@ const SettingsClient = () => {
         {screen === "packs" && (
           <div className={styles["screen"]}>
             <ProductPacksSettings />
+          </div>
+        )}
+
+        {/* ---------- Политика конфиденциальности ---------- */}
+        {screen === "privacy" && (
+          <div className={styles["screen"]}>
+            <PrivacyPolicy />
           </div>
         )}
 

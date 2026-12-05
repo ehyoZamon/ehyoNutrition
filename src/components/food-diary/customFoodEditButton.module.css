@@ -5,8 +5,8 @@
   height: 32px;
   border-radius: 50%;
   border: 0;
-  background: #f1f1f1;
-  color: #8a8a8a;
+  background: var(--color-surface-alt);
+  color: var(--color-text);
   display: flex;
   align-items: center;
   justify-content: center;

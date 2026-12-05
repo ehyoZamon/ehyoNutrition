@@ -6,7 +6,7 @@
   flex-direction: column;
   align-items: center;
   overflow-y: auto;
-  background-color: #fefefe;
+  background-color: var(--color-bg);
 }
 
 .content-container {
@@ -28,7 +28,7 @@
   padding: 4px;
   border: none;
   background: none;
-  color: #696969;
+  color: var(--color-text);
   cursor: pointer;
 }
 
@@ -38,7 +38,7 @@
 
 .status {
   text-align: center;
-  color: #696969;
+  color: var(--color-text);
   padding: 96px 0;
   font-size: 16px;
   font-family: var(--font-family);
@@ -50,12 +50,12 @@
 }
 
 *::-webkit-scrollbar-thumb{
-  background-color: #ddd;
+  background-color: var(--color-divider);
 }
 
 
 *::-webkit-scrollbar-thumb{
-    background-color: #ccc;
+    background-color: var(--color-gray-light);
 }
 
 *::-webkit-scrollbar-track{

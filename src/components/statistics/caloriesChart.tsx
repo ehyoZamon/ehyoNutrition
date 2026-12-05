@@ -40,23 +40,23 @@ const CaloriesChart = ({
     {/* Explicit height: ResponsiveContainer collapses to 0 inside some WebViews otherwise */}
     <ResponsiveContainer width="100%" height={200}>
       <BarChart data={data} margin={{ top: 8, right: 4, left: 0, bottom: 0 }}>
-        <CartesianGrid vertical={false} stroke="#eee" />
+        <CartesianGrid vertical={false} stroke="var(--color-border-light)" />
         <XAxis
           dataKey="label"
           tickLine={false}
           axisLine={false}
           interval={tickInterval}
-          tick={{ fontSize: 11, fill: "#999" }}
+          tick={{ fontSize: 11, fill: "var(--color-text-muted)" }}
         />
         <YAxis
           tickLine={false}
           axisLine={false}
           width={40}
-          tick={{ fontSize: 11, fill: "#999" }}
+          tick={{ fontSize: 11, fill: "var(--color-text-muted)" }}
           tickFormatter={(v: number) => v.toLocaleString(locale)}
         />
         <Tooltip
-          cursor={{ fill: "rgba(0,0,0,0.04)" }}
+          cursor={{ fill: "var(--color-black-a04)" }}
           labelFormatter={(_label, payload) =>
             payload && payload[0] ? String((payload[0].payload as DayStat).fullLabel) : ""
           }
@@ -65,15 +65,15 @@ const CaloriesChart = ({
         {referenceKcal != null && (
           <ReferenceLine
             y={referenceKcal}
-            stroke="#ff7a5c"
+            stroke="var(--color-coral)"
             strokeDasharray="4 4"
-            label={{ value: referenceLabel, position: "insideTopRight", fontSize: 10, fill: "#ff7a5c" }}
+            label={{ value: referenceLabel, position: "insideTopRight", fontSize: 10, fill: "var(--color-coral)" }}
           />
         )}
         <Bar
           dataKey="kcal"
           name={seriesName}
-          fill="#91c788"
+          fill="var(--color-primary)"
           radius={[6, 6, 0, 0]}
           maxBarSize={28}
         />

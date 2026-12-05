@@ -10,6 +10,7 @@ import {
   useState,
 } from "react";
 import Image from "next/image";
+import { usePathname, useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import styles from "./addFoodSheet.module.css";
 import ProductMacros from "@/components/productMacros/ProductMacros";
@@ -43,6 +44,11 @@ type AddFoodSheetProps = {
   hideCustom?: boolean;
   /** Если передан — у своих блюд рядом с "+" появляется кнопка редактирования. */
   onEditCustom?: (product: DiaryProduct) => void;
+  /**
+   * Под «Ничего не найдено» показать ссылку на пакеты продуктов. Не включать там,
+   * где уход в настройки потеряет несохранённое (выбор ингредиентов блюда).
+   */
+  showPacksHint?: boolean;
 };
 
 const CreateFoodIcon = () => (
@@ -54,6 +60,10 @@ const CreateFoodIcon = () => (
 
 /** Сколько продуктов дорисовываем за один раз при прокрутке. */
 const PAGE_SIZE = 100;
+
+// Подсказка «скачайте пакеты продуктов» под «Ничего не найдено» — только если
+// в сборке задан адрес пакетов (иначе ссылка вела бы на пустой экран).
+const PACKS_ENABLED = Boolean(process.env.NEXT_PUBLIC_PACKS_INDEX_URL);
 
 // ---------------------------------------------------------------------------
 // Строка списка (memo: при подгрузке следующих 100 уже показанные не перерисовываются)
@@ -113,9 +123,24 @@ const AddFoodSheet = ({
   zIndex,
   hideCustom = false,
   onEditCustom,
+  showPacksHint = false,
 }: AddFoodSheetProps) => {
   const locale = useLocale();
   const t = useTranslations("FoodDiary");
+  const tPacks = useTranslations("ProductPacks");
+  const router = useRouter();
+  const pathname = usePathname();
+
+  // Шторка закрывается, затем — экран «Настройки → Пакеты продуктов».
+  // Шторка живёт в layout вне PageTransitionProvider, поэтому router.push.
+  const openPacks = () => {
+    onClose();
+    if (pathname.replace(/\/$/, "") === "/settings") {
+      window.location.hash = "packs"; // уже в настройках: экран переключается по hashchange
+    } else {
+      router.push("/settings#packs");
+    }
+  };
   // ключ "calories" в FoodDiary необязателен: без него остаётся "Calories"
   const caloriesLabel = t.has("calories") ? t("calories") : "Calories";
   const editLabel = t.has("edit") ? t("edit") : locale === "ru" ? "Изменить" : "Edit";
@@ -258,6 +283,17 @@ const AddFoodSheet = ({
             <div className={styles["empty-state"]}>
               <Image src="/nothing-found.svg" alt="nothing-found" width={48} height={48} />
               {t("nothingFound")}
+              {showPacksHint && PACKS_ENABLED && (
+                <p className={styles["packs-hint"]}>
+                  {tPacks.rich("nothingFoundHint", {
+                    link: (chunks) => (
+                      <button type="button" className={styles["packs-link"]} onClick={openPacks}>
+                        {chunks}
+                      </button>
+                    ),
+                  })}
+                </p>
+              )}
             </div>
           )}
         </div>

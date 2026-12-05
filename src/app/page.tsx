@@ -64,7 +64,7 @@ export default function HomePage() {
             style={{
                 position: "fixed",
                 inset: 0,
-                background: "var(--app-bg, #ffffff)",
+                background: "var(--color-white)",
             }}
         />
     );

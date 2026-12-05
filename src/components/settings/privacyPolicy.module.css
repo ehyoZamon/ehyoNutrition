@@ -1,0 +1,95 @@
+/* Экран «Политика конфиденциальности». Цвета — глобальные токены из app/globals.css. */
+
+.policy {
+  width: 100%;
+  font-family: var(--second-family);
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--color-text);
+}
+
+.policy p {
+  margin: 0 0 12px;
+}
+
+.policy h2 {
+  margin: 28px 0 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-border);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--color-text);
+}
+
+.policy h3 {
+  margin: 18px 0 6px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.policy ul {
+  margin: 0 0 12px;
+  padding-left: 20px;
+}
+
+.policy li {
+  margin-bottom: 6px;
+}
+
+.policy li::marker {
+  color: var(--color-accent-dark);
+}
+
+.policy strong {
+  font-weight: 600;
+}
+
+.policy a {
+  color: var(--color-accent-dark);
+  text-underline-offset: 2px;
+}
+
+.policy a:focus-visible {
+  outline: 2px solid var(--color-accent-dark);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.dates {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+  color: var(--color-text-soft-2);
+}
+
+.summary {
+  margin: 4px 0 8px;
+  padding: 14px 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  background: var(--color-border-light);
+}
+
+.policy .summary h2 {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: none;
+}
+
+.policy .summary ul {
+  margin-bottom: 0;
+}
+
+.address {
+  font-style: normal;
+  margin-bottom: 12px;
+}
+
+.web-link {
+  display: inline-block;
+  margin-top: 8px;
+  font-size: 14px;
+}

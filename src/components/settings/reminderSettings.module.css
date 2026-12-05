@@ -29,13 +29,13 @@
 .title {
   font-size: 16px;
   font-weight: 600;
-  color: #696969;
+  color: var(--color-text);
 }
 
 .hint {
   font-size: 13px;
   line-height: 1.35;
-  color: #999;
+  color: var(--color-text-muted);
   margin: 0;
 }
 
@@ -43,7 +43,7 @@
   margin: 0;
   font-size: 13px;
   line-height: 1.35;
-  color: #c0504d;
+  color: var(--color-error);
 }
 
 .options {
@@ -65,19 +65,19 @@
   flex: 1;
   height: 44px;
   border-radius: 16px;
-  border: 1px solid #e2e2e2;
-  background-color: #fefefe;
+  border: 1px solid var(--color-border);
+  background-color: var(--color-bg);
   font-family: var(--second-family);
   font-size: 15px;
-  color: #696969;
+  color: var(--color-text);
   cursor: pointer;
   touch-action: manipulation;
 }
 
 .chip-active {
-  border-color: #8bd3fb;
-  background-color: #eaf7fd;
-  color: #4a9fcb;
+  border-color: var(--color-water-light);
+  background-color: var(--color-water-bg);
+  color: var(--color-water);
   font-weight: 600;
 }
 
@@ -105,15 +105,15 @@
   padding: 0 12px;
   box-sizing: border-box;
   border-radius: 16px;
-  border: 1px solid #e2e2e2;
-  background-color: #fefefe;
+  border: 1px solid var(--color-border);
+  background-color: var(--color-bg);
   overflow: hidden;
 }
 
 .time-label {
   flex-shrink: 0;
   font-size: 14px;
-  color: #999;
+  color: var(--color-text-muted);
 }
 
 .time-input {
@@ -130,7 +130,7 @@
   appearance: none;
   font-family: var(--second-family);
   font-size: 16px;
-  color: #696969;
+  color: var(--color-text);
   text-align: right;
 }
 
@@ -167,7 +167,7 @@
   position: absolute;
   inset: 0;
   border-radius: 999px;
-  background-color: #ddd;
+  background-color: var(--color-divider);
   transition: background-color 0.2s ease;
   pointer-events: none;
 }
@@ -180,13 +180,13 @@
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background-color: #fff;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  background-color: var(--color-on-fill);
+  box-shadow: 0 1px 3px var(--color-black-a25);
   transition: transform 0.2s ease;
 }
 
 .switch-input:checked + .switch-slider {
-  background-color: #8b85d6;
+  background-color: var(--color-accent);
 }
 
 .switch-input:checked + .switch-slider::before {

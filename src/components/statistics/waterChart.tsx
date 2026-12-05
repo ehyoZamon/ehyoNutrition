@@ -25,8 +25,8 @@ type Props = {
   tickInterval: number;
 };
 
-const REACHED = "#5aa6dc";
-const NOT_REACHED = "#bfdcf1";
+const REACHED = "var(--color-blue)";
+const NOT_REACHED = "var(--color-blue-pale)";
 
 const WaterChart = ({
   title,
@@ -43,23 +43,23 @@ const WaterChart = ({
 
     <ResponsiveContainer width="100%" height={200}>
       <BarChart data={data} margin={{ top: 8, right: 4, left: 0, bottom: 0 }}>
-        <CartesianGrid vertical={false} stroke="#eee" />
+        <CartesianGrid vertical={false} stroke="var(--color-border-light)" />
         <XAxis
           dataKey="label"
           tickLine={false}
           axisLine={false}
           interval={tickInterval}
-          tick={{ fontSize: 11, fill: "#999" }}
+          tick={{ fontSize: 11, fill: "var(--color-text-muted)" }}
         />
         <YAxis
           tickLine={false}
           axisLine={false}
           width={40}
-          tick={{ fontSize: 11, fill: "#999" }}
+          tick={{ fontSize: 11, fill: "var(--color-text-muted)" }}
           tickFormatter={(v: number) => v.toLocaleString(locale)}
         />
         <Tooltip
-          cursor={{ fill: "rgba(0,0,0,0.04)" }}
+          cursor={{ fill: "var(--color-black-a04)" }}
           labelFormatter={(_label, payload) =>
             payload && payload[0] ? String((payload[0].payload as DayStat).fullLabel) : ""
           }
@@ -68,9 +68,9 @@ const WaterChart = ({
         {goalMl != null && (
           <ReferenceLine
             y={goalMl}
-            stroke="#5aa6dc"
+            stroke="var(--color-blue)"
             strokeDasharray="4 4"
-            label={{ value: goalLabel, position: "insideTopRight", fontSize: 10, fill: "#5aa6dc" }}
+            label={{ value: goalLabel, position: "insideTopRight", fontSize: 10, fill: "var(--color-blue)" }}
           />
         )}
         <Bar dataKey="waterMl" name={seriesName} radius={[6, 6, 0, 0]} maxBarSize={28}>

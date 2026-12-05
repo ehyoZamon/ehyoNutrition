@@ -8,14 +8,14 @@
     padding: 0;
     gap: 24px;
     overflow-y: auto;
-    background-color: #fefefe;
+    background-color: var(--color-bg);
 }
 
 
 .header{
   padding-top: max(10px, calc(env(safe-area-inset-top) + 10px));
   padding-bottom: 10px; 
-  background: #fefefe;
+  background: var(--color-bg);
   z-index: 10;
   position: relative;
   width: 100%;
@@ -40,7 +40,7 @@
   border-radius: 16px;
   padding: 8px 12px;
   cursor: pointer;
-  color: #696969;
+  color: var(--color-text);
   background: none;
 }
 
@@ -64,7 +64,7 @@
   width: 100%;
   max-width: clamp(300px, 90vw, 500px);;
   z-index: 15;
-  background: #FFFCF8;
+  background: var(--color-cream-light-3);
   padding: 20px 16px calc(16px + env(safe-area-inset-bottom, 0px));
   border-bottom-left-radius: 24px;
   border-bottom-right-radius: 24px;
@@ -88,8 +88,8 @@
   min-height: 48px;
   border: none;
   border-radius: 24px;
-  background: #ff7a5c;
-  color: #fff;
+  background: var(--color-coral);
+  color: var(--color-on-coral);
   font-family: var(--font-family);
   font-weight: 600;
   font-size: 16px;
@@ -129,7 +129,7 @@
   font-size: 24px;
   line-height: 86%;
   text-align: center;
-  color: #696969;
+  color: var(--color-text);
   padding: 0;
   margin: 0;
   text-align: center;
@@ -154,7 +154,7 @@
 .calendar-month-label {
   font-size: 20px;
   font-weight: 500;
-  color: #696969;
+  color: var(--color-text);
   text-transform: capitalize;
 }
 
@@ -186,7 +186,7 @@
   justify-content: center;
   height: 32px;
   font-size: 18px;
-  color: #696969;
+  color: var(--color-text);
 }
 
 .calendar-grid {
@@ -215,7 +215,7 @@
   height: 36px;
   margin: 4px auto;
   transition: background-color 0.15s ease;
-  color: #696969;
+  color: var(--color-text);
 }
 
 .calendar-day:disabled {
@@ -224,15 +224,15 @@
 }
 
 .calendar-day--green {
-  color: #7bc47f;
+  color: var(--color-green-dark);
 }
 
 .calendar-day--coral {
-  color: #ff7a5c;
+  color: var(--color-coral-text);
 }
 
 .calendar-day--muted {
-  color: #4b4b4b;
+  color: var(--color-text-dark-2);
 }
 
 .calendar-day--outside {
@@ -240,12 +240,12 @@
 }
 
 .calendar-day--today {
-  background-color: #8b85d6;
-  color: #ffffff;
+  background-color: var(--color-accent);
+  color: var(--color-on-accent);
 }
 
 .calendar-day--selected {
-  outline: 2px solid #8b85d6;
+  outline: 2px solid var(--color-accent);
   outline-offset: 1px;
 }
 
@@ -273,7 +273,7 @@
   cursor: pointer;
   padding: 0px;
   border-radius: 14px;
-  color: #999;
+  color: var(--color-text-muted);
 }
 
 .meal-tab:active {
@@ -285,11 +285,11 @@
   line-height: 1;
   width: 32px;
   height: 32px;
-  filter: brightness(0) saturate(100%) invert(44%) sepia(0%) saturate(0%) hue-rotate(178deg) brightness(94%) contrast(88%);
+  filter: var(--filter-icon-tab);
 }
 
 .meal-tab--selected  .meal-tab-icon{
-  filter: brightness(0) saturate(100%) invert(80%) sepia(13%) saturate(1632%) hue-rotate(74deg) brightness(93%) contrast(89%);
+  filter: var(--filter-icon-tab-active);
 }
 
 
@@ -298,7 +298,7 @@
   font-size: 11px;
   white-space: nowrap;
   width: 100%;
-  background: #FBF3E7;
+  background: var(--color-cream-light);
   padding: 5px 0px;
   font-weight: 600;
 }
@@ -314,7 +314,7 @@
 }
 
 .meal-tab--selected {
-  color: #7bc47f;
+  color: var(--color-green-dark);
 }
 
 .meal-tab--selected .meal-tab-label {
@@ -330,7 +330,7 @@
   line-height: 110%;
   letter-spacing: -0.01em;
   text-align: center;
-  color: #696969;
+  color: var(--color-text);
   margin: 0;
   padding: 0;
   max-width: clamp(300px, 90vw, 500px);;
@@ -338,8 +338,9 @@
 
 .intake-title p{
   margin: 0;
+  font-family: var(--font-family);
   padding: 0;
-  color:#91c788;
+  color: var(--color-green-dark);
   text-align: center;
   font-weight: 600;
 }
@@ -356,7 +357,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--color-border-light);
   width: 100%;
   overflow: hidden;
 }
@@ -377,7 +378,7 @@
 
 .intake-label {
   font-size: 14px;
-  color: #696969;
+  color: var(--color-text);
   font-family: var(--font-family);
   display: flex;
   flex-direction: column;
@@ -425,7 +426,7 @@
 
 .intake-meal {
   font-size: 11px;
-  color: #999;
+  color: var(--color-text-muted);
   font-family: var(--second-family);
 }
 
@@ -442,8 +443,8 @@
   font-family: var(--second-family);
   font-size: 10px;
   font-weight: 700;
-  color: #fff;
-  background: #7bc47f;
+  color: var(--color-on-primary);
+  background: var(--color-green);
   padding: 2px 8px;
   border-radius: 8px;
   white-space: nowrap;
@@ -455,7 +456,7 @@
   font-family: var(--font-family);
   font-weight: 700;
   font-size: 14px;
-  color: #696969;
+  color: var(--color-text);
   margin: 10px 0 0;
   padding: 0;
 }
@@ -474,14 +475,14 @@
   width: 24px;
   height: 24px;
   border-radius: 7px;
-  border: 2px solid #91c788;
+  border: 2px solid var(--color-primary);
   background: none;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 0;
-  color: #91c788;
+  color: var(--color-green-dark);
   font-size: 14px;
   font-weight: 700;
   line-height: 1;
@@ -509,7 +510,7 @@
 
 .intake-empty {
   text-align: center;
-  color: #696969;
+  color: var(--color-text);
   padding: 16px 0;
   font-size: 16px;
   font-family: var(--font-family);
@@ -521,11 +522,11 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #91c788;
+  background: var(--color-primary);
   font-family: var(--font-family);
   font-weight: 600;
   font-size: 18px;
-  color: #fff;
+  color: var(--color-on-primary);
   padding: 10px 20px;
   width: 100%;
   border: 0;
@@ -543,7 +544,7 @@
 .plan-confirm-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.35);
+  background: var(--color-black-a35);
   z-index: 1150;
   display: flex;
   align-items: flex-end;
@@ -553,7 +554,7 @@
 .plan-confirm-sheet {
   width: 100%;
   max-width: clamp(300px, 100vw, 500px);
-  background: #fff;
+  background: var(--color-white);
   border-radius: 32px 32px 0 0;
   display: flex;
   flex-direction: column;
@@ -580,7 +581,7 @@
   font-family: var(--font-family);
   font-size: 15px;
   font-weight: 600;
-  color: #696969;
+  color: var(--color-text);
   text-align: center;
 }
 
@@ -588,7 +589,7 @@
   font-family: var(--font-family);
   font-size: 16px;
   font-weight: 600;
-  color: #444;
+  color: var(--color-text-dark);
   text-align: center;
   margin: 0;
 }
@@ -609,16 +610,17 @@
   font-family: var(--font-family);
   font-weight: 600;
   font-size: 16px;
-  color: #fff;
   cursor: pointer;
 }
 
 .plan-confirm-no {
-  background: #ff8a70;
+  background: var(--color-coral-light);
+  color: var(--color-on-coral);
 }
 
 .plan-confirm-yes {
-  background: #91c788;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
 }
 
 .plan-confirm-no:active,
@@ -633,12 +635,12 @@
 }
 
 *::-webkit-scrollbar-thumb{
-  background-color: #ddd;
+  background-color: var(--color-divider);
 }
 
 
 *::-webkit-scrollbar-thumb{
-    background-color: #ccc;
+    background-color: var(--color-gray-light);
 }
 
 *::-webkit-scrollbar-track{
@@ -654,4 +656,41 @@
   *::-webkit-scrollbar {
     display: none;
   }
+}
+
+/* Иконки-картинки: в тёмной теме перекрашиваются фильтрами из globals.css */
+.calendar-nav-btn img {
+  filter: var(--filter-icon);
+}
+
+.intake-remove-btn img {
+  filter: var(--filter-icon-danger);
+}
+
+/* Сезонная картинка вверху по центру (пакет оформления с CDN, см. lib/decor.ts).
+   Свисает от верхнего края экрана между заголовком и датой; касания проходят насквозь. */
+.decor-top {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  height: calc(env(safe-area-inset-top, 0px) + 52px);
+  max-width: 38%;
+  object-fit: contain;
+  object-position: center top;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Если в пакете есть отдельная картинка для тёмной темы */
+.decor-top--dark {
+  display: none;
+}
+
+:global(html.dark) .decor-top--light {
+  display: none;
+}
+
+:global(html.dark) .decor-top--dark {
+  display: block;
 }

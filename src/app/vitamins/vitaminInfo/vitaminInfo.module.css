@@ -5,11 +5,11 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  background-color: #fefefe;
+  background-color: var(--color-bg);
   font-family: var(--second-family);
   font-weight: 400;
   letter-spacing: -0.02em;
-  color: #494949;
+  color: var(--color-text-dark-3);
 }
 
 /* ---- Header (как в foodDiary: header > header-row > page-title) ---- */
@@ -45,8 +45,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #fff;
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08);
+  background: var(--color-white);
+  box-shadow: 0 0 0 1px var(--color-black-a08);
   cursor: pointer;
 }
 
@@ -80,8 +80,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #fff;
-  color: orange;
+  background: var(--color-white);
+  color: var(--color-orange-text);
   font-size: 28px;
   font-weight: 500;
   line-height: 1;
@@ -98,7 +98,7 @@
 .vitamin-category {
   font-size: 16px;
   line-height: 143%;
-  color: #777;
+  color: var(--color-text-soft);
 }
 
 .vitamin-description {
@@ -137,17 +137,17 @@
 }
 
 .vitamin-section li::marker {
-  color: orange;
+  color: var(--color-orange-text);
 }
 
 .status {
   text-align: center;
-  color: #777;
+  color: var(--color-text-soft);
   padding: 96px 0;
   font-size: 16px;
 }
 
-.key-functions { background: #fbf2d8; }
+.key-functions { background: var(--color-sand-light); }
 .top-food-sources { background: none; }
 .tabs-and-symptoms-section {  padding: 0; }
 
@@ -157,7 +157,7 @@
   grid-template-columns: repeat(2, 1fr);
   gap: 4px;
   padding: 4px;
-  background: #f5e1bf;
+  background: var(--color-sand);
   border-radius: 10px;
 }
 
@@ -179,7 +179,7 @@
 }
 
 .tab.active {
-  background: #fff;
+  background: var(--color-white);
 }
 
 .tabs-and-symptoms-content {
@@ -194,7 +194,7 @@
 }
 
 *::-webkit-scrollbar-thumb {
-  background-color: #ccc;
+  background-color: var(--color-gray-light);
 }
 
 *::-webkit-scrollbar-track {
@@ -205,4 +205,9 @@
   *::-webkit-scrollbar {
     display: none;
   }
+}
+
+/* Иконка-картинка: в тёмной теме осветляется (--filter-icon в globals.css) */
+.backlink img {
+  filter: var(--filter-icon);
 }

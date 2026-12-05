@@ -64,6 +64,7 @@ import { requestWaterReminderSync } from "@/lib/waterReminders";
 
 import { getCatalogProductsByIds } from "@/lib/productsIndex";
 import { useCatalogVersion } from "@/lib/catalog/catalogEvents";
+import { useDecor } from "@/lib/decor";
 
 // Шторки открываются по действию пользователя — их код грузится отдельным чанком,
 // не задерживая первый показ дневника.
@@ -136,6 +137,9 @@ const FoodDiaryClient = () => {
       return fallback;
     }
   };
+
+  // Сезонная картинка вверху страницы (пакет с CDN, см. lib/decor.ts)
+  const decor = useDecor();
 
   const today = useMemo(() => new Date(), []);
   const todayStr = useMemo(() => format(today, "yyyy-MM-dd"), [today]);
@@ -707,6 +711,21 @@ const dateFnsLocale = useMemo(() => (locale === "ru" ? ru : enUS), [locale]);
   return (
     <div className={styles["main-layout"]}>
       <div className={styles["header"]}>
+        {decor?.diaryTop && (
+          <>
+            {/* eslint-disable-next-line @next/next/no-img-element -- data:-URL из пакета, svg через <img> безопасен */}
+            <img
+              src={decor.diaryTop.image}
+              alt=""
+              aria-hidden="true"
+              className={`${styles["decor-top"]} ${decor.diaryTop.imageDark ? styles["decor-top--light"] : ""}`}
+            />
+            {decor.diaryTop.imageDark && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={decor.diaryTop.imageDark} alt="" aria-hidden="true" className={`${styles["decor-top"]} ${styles["decor-top--dark"]}`} />
+            )}
+          </>
+        )}
         <div className={styles["header-row"]}>
           <h1 className={styles["page-title"]}>{t("title")}</h1>
           <button

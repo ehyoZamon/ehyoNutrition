@@ -7,9 +7,9 @@
 }
 
 .star-filled {
-  color: #f2b632;
+  color: var(--color-gold);
 }
 
 .star-empty {
-  color: #e2e2e2;
+  color: var(--color-border);
 }

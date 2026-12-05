@@ -252,7 +252,11 @@
     "privacyPolicy": "Политика конфиденциальности",
     "version": "Версия",
     "remindersTitle": "Напоминания",
-    "back": "Назад"
+    "back": "Назад",
+    "themeTitle": "Тема",
+    "themeSystem": "Как в системе",
+    "themeLight": "Светлая",
+    "themeDark": "Тёмная"
   },
   "Statistics": {
     "title": "Статистика",
@@ -488,6 +492,7 @@
     "notifBodyFallback": "Загляните в Daily Plan на сегодня"
   },
   "ProductPacks": {
+    "nothingFoundHint": "Вы можете скачать дополнительные пакеты продуктов <link>тут</link>.",
     "packsHint": "Расширьте базу продуктов: скачайте пакет, и его продукты появятся в поиске, дневнике и статистике.",
     "available": "Доступны для скачивания",
     "installed": "Установлены",

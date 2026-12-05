@@ -96,7 +96,7 @@ export default function BottomNav() {
                 >
                   <path
                     d="M14 5v18M5 14h18"
-                    stroke="#fefefe"
+                    stroke="var(--color-on-primary)"
                     strokeWidth="3"
                     strokeLinecap="round"
                   />

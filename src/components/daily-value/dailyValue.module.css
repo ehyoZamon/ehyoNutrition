@@ -1,19 +1,6 @@
 .dashboard {
-  --dv-green: #7bc47f;
-  --dv-orange: #f0a93a;
-  --dv-coral: #ff7a5c;
-  /* Real, any-source UL overdose (see lib/ulRules.ts). Was already read by
-     dailyValueModule.tsx via getComputedStyle but never defined here, so it
-     silently fell back to the hardcoded value in FALLBACK_STOPS — defining
-     it explicitly makes it themeable like the other dv- colors. */
-  --dv-danger: #d92121;
-  /* "Over the upper limit, but only a supplement-only limit crossed from
-     whole food" — see lib/ulRules.ts. Calm blue so it reads as "worth a
-     look" rather than the --dv-danger red "real overdose" signal. */
-  --dv-info: #4a90d9;
-  --dv-track: #eef0f2;
-  --dv-mineral-fill: #f2537b;
-  --dv-mineral-track: #dfe3e8;
+  /* Внутри дашборда трек колец светлее, чем в шторках (там --color-divider). */
+  --color-ring-track: var(--color-track);
   width: 100%;
   max-width: clamp(300px, 90vw, 500px);;
   margin: 0;
@@ -30,7 +17,7 @@
     line-height: 110%;
     letter-spacing: -0.01em;
     text-align: center;
-    color: #696969;
+    color: var(--color-text);
 }
 
 /* "+xy% — planned meal, not yet eaten" legend, shown once at the top of
@@ -43,8 +30,8 @@
 }
 
 .planned-legend-badge {
-  background: rgba(140, 140, 140, 0.85);
-  color: #fff;
+  background: var(--color-gray-a85);
+  color: var(--color-on-fill);
   font-family: var(--font-family);
   font-size: 11px;
   font-weight: 700;
@@ -57,7 +44,7 @@
 .planned-legend-text {
   font-family: var(--font-family);
   font-size: 13px;
-  color: #9a9a9a;
+  color: var(--color-text-muted-2);
 }
 
 /* "+xy%" pill at the bottom of a ring — how much more of this nutrient's
@@ -67,8 +54,8 @@
   bottom: -6px;
   left: 50%;
   transform: translateX(-50%);
-  background: rgba(140, 140, 140, 0.85);
-  color: #fff;
+  background: var(--color-gray-a85);
+  color: var(--color-on-fill);
   font-weight: 700;
   border-radius: 999px;
   padding: 1px 7px;
@@ -95,7 +82,7 @@
     font-size: 18px;
     line-height: 128%;
     letter-spacing: -0.01em;
-    color: #696969;
+    color: var(--color-text);
     margin: 0;
     padding: 0;
 }
@@ -106,7 +93,7 @@
   font-size: 16px;
   line-height: 128%;
   letter-spacing: -0.01em;
-  color: #9a9a9a;
+  color: var(--color-text-muted-2);
 }
 
 
@@ -116,7 +103,7 @@
   width: 100%;
   height: 8px;
   border-radius: 999px;
-  background-color: var(--dv-track);
+  background-color: var(--color-track);
   overflow: hidden;
   margin-bottom: 18px;
 }
@@ -153,20 +140,20 @@
 .ring-label-lg {
   font-size: 15px;
   font-weight: 600;
-  fill: #696969;
+  fill: var(--color-text);
 }
 
 .ring-percent-lg,
 .ring-percent-glg {
   font-size: 11px;
-  fill: #9a9a9a;
+  fill: var(--color-text-muted-2);
 }
 
 
 
 .ring-percent-glge{
   font-size: 12px;
-  fill: #696969;
+  fill: var(--color-text);
   font-weight: bold;
   font-family: var(--second-family);
 }
@@ -174,12 +161,12 @@
 .ring-label-sm {
   font-size: 11px;
   font-weight: 600;
-  fill: #696969;
+  fill: var(--color-text);
 }
 
 .ring-percent-sm {
   font-size: 9px;
-  fill: #9a9a9a;
+  fill: var(--color-text-muted-2);
 }
 
 /* Vertical mineral bars */
@@ -202,7 +189,7 @@
 .vbar-track {
   width: 6px;
   border-radius: 999px;
-  background-color: var(--dv-mineral-track);
+  background-color: var(--color-track-cool);
   display: flex;
   align-items: flex-end;
   overflow: hidden;
@@ -211,7 +198,7 @@
 .vbar-fill {
   width: 100%;
   border-radius: 999px;
-  background-color: var(--dv-mineral-fill);
+  background-color: var(--color-pink);
   transition: height 0.3s ease;
 }
 
@@ -219,7 +206,7 @@
   writing-mode: vertical-rl;
   transform: rotate(180deg);
   font-size: 14px;
-  color: #696969;
+  color: var(--color-text);
   white-space: nowrap;
 }
 
@@ -249,13 +236,13 @@
   justify-content: space-between;
   gap: 12px;
   padding: 8px 0;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--color-border-light);
 }
 
 .other-name {
   font-family: var(--font-family);
   font-size: 14px;
-  color: #696969;
+  color: var(--color-text);
   min-width: 0;
 }
 
@@ -263,7 +250,7 @@
   font-family: var(--font-family);
   font-size: 12px;
   font-weight: 600;
-  color: #696969;
+  color: var(--color-text);
   white-space: nowrap;
   flex-shrink: 0;
 }

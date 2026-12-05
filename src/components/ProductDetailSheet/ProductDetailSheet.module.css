@@ -1,7 +1,7 @@
 .overlay {
   position: fixed;
   inset: 0;
-  background: rgba(20, 20, 20, 0.45);
+  background: var(--color-overlay-a45);
   z-index: 1000;
   display: flex;
   align-items: flex-end;
@@ -12,9 +12,9 @@
   width: 100%;
   max-width: clamp(300px, 100vw, 500px);
   height: 80vh;
-  background: #fefefe;
+  background: var(--color-bg);
   border-radius: 28px 28px 0 0;
-  box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.15);
+  box-shadow: 0 -8px 30px var(--color-black-a15);
   display: flex;
   flex-direction: column;
   transform: translateY(100%);
@@ -31,7 +31,7 @@
   width: 40px;
   height: 4px;
   border-radius: 2px;
-  background: #e2e2e2;
+  background: var(--color-border);
   margin: 10px auto 0;
   flex-shrink: 0;
 }
@@ -62,7 +62,7 @@
   width: 96px;
   height: 96px;
   border-radius: 50%;
-  background: #fff2f0;
+  background: var(--color-coral-bg);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -76,14 +76,14 @@
   font-weight: 600;
   letter-spacing: -0.01em;
   margin: 12px 0 16px;
-  color: #444;
+  color: var(--color-text-dark);
   overflow-wrap: anywhere;
 }
 
 .macroBand {
   display: flex;
   justify-content: space-between;
-  background: #fdecd9;
+  background: var(--color-cream);
   border-radius: 14px;
   padding: 12px 14px;
   margin-bottom: 24px;
@@ -99,7 +99,7 @@
   font-family: var(--second-family);
   font-size: 12px;
   letter-spacing: -0.01em;
-  color: #ed7f5f;
+  color: var(--color-coral-text);
   opacity: 0.85;
 }
 
@@ -108,7 +108,7 @@
   font-size: 14px;
   font-weight: 600;
   letter-spacing: -0.01em;
-  color: #ed7f5f;
+  color: var(--color-coral-text);
 }
 
 .listHeader {
@@ -118,7 +118,7 @@
   font-size: 18px;
   font-weight: 600;
   letter-spacing: -0.01em;
-  color: #444;
+  color: var(--color-text-dark);
   margin-bottom: 6px;
 }
 
@@ -133,7 +133,7 @@
   justify-content: space-between;
   gap: 12px;
   padding: 10px 0;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--color-border-light);
 }
 
 .rowName {
@@ -141,14 +141,14 @@
   font-size: 14px;
   font-weight: 600;
   letter-spacing: -0.01em;
-  color: #444;
+  color: var(--color-text-dark);
 }
 
 .rowValue {
   font-family: var(--second-family);
   font-weight: 400;
   letter-spacing: -0.02em;
-  color: #777;
+  color: var(--color-text-soft);
   margin-left: 4px;
   text-align: right;
   font-size: 13px;
@@ -166,7 +166,7 @@
   font-size: 13px;
   font-weight: 600;
   letter-spacing: -0.01em;
-  color: #444;
+  color: var(--color-text-dark);
   white-space: nowrap;
 }
 
@@ -180,7 +180,7 @@
 .skeletonRow {
   height: 18px;
   border-radius: 6px;
-  background: linear-gradient(90deg, #f1f1f1 25%, #f7f7f7 37%, #f1f1f1 63%);
+  background: linear-gradient(90deg, var(--color-surface-alt) 25%, var(--color-surface-light) 37%, var(--color-surface-alt) 63%);
   background-size: 400% 100%;
   animation: shimmer 1.4s ease infinite;
 }
@@ -200,7 +200,7 @@
   font-weight: 400;
   line-height: 167%;
   letter-spacing: -0.02em;
-  color: #777;
+  color: var(--color-text-soft);
   margin-top: 16px;
 }
 
@@ -211,7 +211,7 @@
   font-size: 14px;
   font-weight: 600;
   letter-spacing: -0.01em;
-  color: #91C788;
+  color: var(--color-green-dark);
   text-decoration: underline;
 }
 
@@ -235,8 +235,8 @@
   padding: 16px;
   border: none;
   border-radius: 16px;
-  background: #f3907b;
-  color: #ffffff;
+  background: var(--color-coral-soft);
+  color: var(--color-on-coral);
   font-size: 16px;
   font-weight: 600;
   letter-spacing: -0.01em;
@@ -244,7 +244,7 @@
 }
 
 .closeButton:active {
-  background: #e97e67;
+  background: var(--color-coral-text-2);
 }
 
 .moreButton {
@@ -252,10 +252,10 @@
   flex: 1;
   min-width: 0;
   padding: 16px;
-  border: 2px solid #91C788;
+  border: 2px solid var(--color-primary);
   border-radius: 16px;
-  background: #91C788;
-  color: #ffffff;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
   font-size: 16px;
   font-weight: 600;
   letter-spacing: -0.01em;
@@ -265,5 +265,5 @@
 }
 
 .moreButton:active {
-  background: #fff2f0;
+  background: var(--color-coral-bg);
 }

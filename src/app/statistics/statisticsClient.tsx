@@ -58,11 +58,11 @@ const RANGES = [7, 30] as const;
 type Range = (typeof RANGES)[number];
 
 const MEAL_COLORS: Record<MealKey, string> = {
-  breakfast: "#f5b971",
-  lunch: "#91c788",
-  dinner: "#8b85d6",
-  snacks: "#ff8a70",
-  uncategorized: "#c9c5bd",
+  breakfast: "var(--color-orange-light)",
+  lunch: "var(--color-primary)",
+  dinner: "var(--color-accent)",
+  snacks: "var(--color-coral-light)",
+  uncategorized: "var(--color-beige)",
 };
 
 const TOP_PRODUCTS_LIMIT = 5;

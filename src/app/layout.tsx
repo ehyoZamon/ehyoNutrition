@@ -14,6 +14,7 @@ import PagePrefetcher from "@/components/pageTransition/PagePrefetcher";
 import AnalyticsTracker from "@/components/AnalyticsTracker";
 import BottomNav from "@/components/bottomNav/BottomNav";
 import { Signika, Inter } from "next/font/google";
+import { DECOR_BOOT_SCRIPT } from "@/lib/decor";
 import MealReminderSync from "@/components/MealReminderSync";
 
 const signika = Signika({
@@ -64,6 +65,11 @@ export const metadata: Metadata = {
   },
 };
 
+const THEME_BOOT_SCRIPT =
+  "try{var p=localStorage.getItem('app_theme');" +
+  "if(p==='dark'||(p!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches))" +
+  "document.documentElement.classList.add('dark')}catch(e){}";
+
 export default function RootLayout({
   children,
 }: {
@@ -73,6 +79,11 @@ export default function RootLayout({
     <html lang="en" suppressHydrationWarning>
       <head>
         <meta name="color-scheme" content="light dark" />
+        {/* Тема до первой отрисовки: без вспышки светлого фона. Логика та же,
+            что в applyTheme (components/NativeInit.tsx), ключ — app_theme. */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+        {/* Сезонное оформление до первой отрисовки (см. lib/decor.ts) */}
+        <script dangerouslySetInnerHTML={{ __html: DECOR_BOOT_SCRIPT }} />
       </head>
       <body>
         <NativeInit />

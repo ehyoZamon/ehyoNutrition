@@ -48,7 +48,7 @@ const Glass = ({
   // Вода занимает область от y=12 (полный) до y=58 (пустой)
   const waterTop = 58 - 46 * fill;
   // Белый "−" виден только на достаточно высоком слое воды
-  const minusColor = fill > 0.7 ? "#fff" : "#7f7f7f";
+  const minusColor = fill > 0.7 ? "var(--color-on-fill)" : "var(--color-text-soft-3)";
 
   return (
     <button
@@ -66,21 +66,21 @@ const Glass = ({
             <path d={GLASS_BODY} />
           </clipPath>
         </defs>
-        <path d={GLASS_BODY} fill="#eaf7fd" />
+        <path d={GLASS_BODY} fill="var(--color-water-bg)" />
         {fill > 0 && (
           <rect
             x="0"
             y={waterTop}
             width="36"
             height={58 - waterTop}
-            fill="#8bd3fb"
+            fill="var(--color-water-light)"
             clipPath={`url(#${clipId})`}
           />
         )}
-        <path d={GLASS_BODY} fill="none" stroke="#9a9a9a" strokeWidth="1.8" strokeLinejoin="round" />
-        <rect x="3" y="3" width="30" height="5" rx="1.2" fill="#fff" stroke="#9a9a9a" strokeWidth="1.6" />
+        <path d={GLASS_BODY} fill="none" stroke="var(--color-text-muted-2)" strokeWidth="1.8" strokeLinejoin="round" />
+        <rect x="3" y="3" width="30" height="5" rx="1.2" fill="var(--color-white)" stroke="var(--color-text-muted-2)" strokeWidth="1.6" />
         {symbol === "plus" && (
-          <path d="M18 26v10M13 31h10" stroke="#8a8a8a" strokeWidth="2" strokeLinecap="round" />
+          <path d="M18 26v10M13 31h10" stroke="var(--color-text-muted-3)" strokeWidth="2" strokeLinecap="round" />
         )}
         {symbol === "minus" && (
           <path d="M13 31h10" stroke={minusColor} strokeWidth="2.4" strokeLinecap="round" />
@@ -201,7 +201,7 @@ const WaterModule = ({ amountMl, goalMl, editable, onChange }: WaterModuleProps)
               cy={RING_SIZE / 2}
               r={RING_RADIUS}
               fill="none"
-              stroke="#d2ecf8"
+              stroke="var(--color-water-pale)"
               strokeWidth={RING_STROKE}
             />
             <circle
@@ -209,7 +209,7 @@ const WaterModule = ({ amountMl, goalMl, editable, onChange }: WaterModuleProps)
               cy={RING_SIZE / 2}
               r={RING_RADIUS}
               fill="none"
-              stroke="#8bd3fb"
+              stroke="var(--color-water-light)"
               strokeWidth={RING_STROKE}
               strokeLinecap="round"
               strokeDasharray={`${RING_LENGTH * progress} ${RING_LENGTH}`}
@@ -219,12 +219,12 @@ const WaterModule = ({ amountMl, goalMl, editable, onChange }: WaterModuleProps)
             <g transform="translate(26.4 26.4) scale(1.3)">
               <path
                 d="M12 2.5C12 2.5 5.5 10 5.5 14.5a6.5 6.5 0 0 0 13 0C18.5 10 12 2.5 12 2.5Z"
-                fill="#8bd3fb"
+                fill="var(--color-water-light)"
               />
               <path
                 d="M8.6 15a3.6 3.6 0 0 0 2.6 3"
                 fill="none"
-                stroke="#fff"
+                stroke="var(--color-on-fill)"
                 strokeWidth="1.3"
                 strokeLinecap="round"
               />
