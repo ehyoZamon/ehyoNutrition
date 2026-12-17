@@ -6,6 +6,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
+import ChatAssistant from "@/components/chat/ChatAssistant";
 import { useAddFood } from "@/components/food-diary/addFoodProvider";
 import { isNavigationSettling, usePageTransition } from "@/components/pageTransition/PageTransition";
 import styles from "./BottomNav.module.css";
@@ -76,6 +77,8 @@ export default function BottomNav() {
 
   return createPortal(
     <nav className={styles["navigation-container"]}>
+      {/* ИИ-помощник: кнопка над меню, шторка чата поверх любой страницы */}
+      <ChatAssistant />
       <div className={styles["navigation"]}>
         {ITEMS.map((item) => {
           if (item.kind === "add") {

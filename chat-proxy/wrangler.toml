@@ -1,0 +1,13 @@
+name = "nutridiary-chat"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+# Какой ИИ использовать: "groq" или "anthropic"
+PROVIDER = "groq"
+# Модель Groq (необязательно). Список моделей: https://console.groq.com/docs/models
+# GROQ_MODEL = "openai/gpt-oss-120b"
+
+# Ключи хранятся как секреты, не здесь:
+#   npx wrangler secret put GROQ_API_KEY
+#   npx wrangler secret put ANTHROPIC_API_KEY   (если переключитесь на Claude)
