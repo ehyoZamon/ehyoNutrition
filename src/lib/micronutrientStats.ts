@@ -18,8 +18,11 @@ import { format, subDays } from "date-fns";
 
 import { getDiaryEntriesInRange, groupEntriesByDate } from "@/lib/diary";
 import { getCatalogProductsByIds } from "@/lib/productsIndex";
+import { getCustomFoodsVersion, loadCustomFoods } from "@/lib/customFoods";
+import { getCatalogVersion } from "@/lib/catalog/catalogEvents";
 import {
   accumulateNutrients,
+  computeDailyValueData,
   DiaryEntryInput,
   ProductLinkLookup,
   productSlugFromLink,
@@ -205,4 +208,88 @@ export async function computeMicronutrientStats(params: {
     vitamins: buildGroup(vitaminItems),
     minerals: buildGroup(mineralItems),
   };
+}
+
+// ---------------------------------------------------------------------------
+// Оценка дня — линия над лентой дней в дневнике
+// ---------------------------------------------------------------------------
+
+export type DayScore = {
+  /** Сколько суточной нормы закрыто, 0..100 */
+  percent: number;
+  /** true — это прогноз по плану, а не съеденное */
+  planned: boolean;
+  /** Сегодня: сколько будет, если съесть и запланированное (если план что-то добавляет) */
+  withPlan?: number;
+};
+
+// Дневник перечитывается после каждого действия, а меняется при этом один день:
+// остальные берём отсюда. Ключ — содержимое дня и всё, что влияет на расчёт.
+const scoreCache = new Map<string, DayScore>();
+const SCORE_CACHE_MAX = 400;
+
+/**
+ * Процент дня = среднее трёх полос «Суточной нормы»: витамины, макронутриенты,
+ * минералы. Те же числа, что пользователь видит под дневником, поэтому точку на
+ * графике всегда можно проверить. Калории в оценку не входят.
+ *
+ * Прошлые дни — только съеденное; сегодня — съеденное (или план, если ещё
+ * ничего не съедено); будущие — план. Дней без записей в результате нет:
+ * «не записал» — это не «0 %».
+ */
+export async function computeDayScores(
+  from: string,
+  to: string,
+  profile: SimpleUserProfile | null
+): Promise<Map<string, DayScore>> {
+  const rows = await getDiaryEntriesInRange(from, to);
+  const products = new Map<number, ProductLinkLookup>(
+    await getCatalogProductsByIds("en", rows.map((r) => r.product_id))
+  );
+  if (rows.some((r) => r.product_id < 0)) {
+    for (const food of await loadCustomFoods("en")) products.set(food.id, food);
+  }
+
+  const today = format(new Date(), "yyyy-MM-dd");
+  const base = [
+    today,
+    profile?.birthDate,
+    profile?.gender,
+    getCatalogVersion(),
+    getCustomFoodsVersion(),
+  ].join("|");
+
+  const scores = await Promise.all(
+    Array.from(groupEntriesByDate(rows), async ([date, dayRows]) => {
+      const pick = (planned: boolean): DiaryEntryInput[] =>
+        dayRows
+          .filter((r) => (r.status === "planned") === planned && products.has(r.product_id))
+          .map((r) => ({ productId: r.product_id, grams: r.amount }));
+
+      const eaten = date > today ? [] : pick(false);
+      const plan = date < today ? [] : pick(true);
+      if (eaten.length === 0 && plan.length === 0) return null;
+
+      const key = `${base}|${date}|${JSON.stringify([eaten, plan])}`;
+      let score = scoreCache.get(key);
+      if (!score) {
+        const byPlan = eaten.length === 0;
+        const d = await computeDailyValueData(byPlan ? plan : eaten, products, profile, byPlan ? [] : plan);
+        const now =
+          ((d.vitaminsOverallPercent ?? 0) + (d.macrosOverallPercent ?? 0) + (d.mineralsOverallPercent ?? 0)) / 3;
+        const added =
+          ((d.vitaminsOverallPlannedPercent ?? 0) +
+            (d.macrosOverallPlannedPercent ?? 0) +
+            (d.mineralsOverallPlannedPercent ?? 0)) /
+          3;
+        score = { percent: Math.round(now), planned: byPlan };
+        if (Math.round(now + added) > score.percent) score.withPlan = Math.round(now + added);
+
+        if (scoreCache.size >= SCORE_CACHE_MAX) scoreCache.clear();
+        scoreCache.set(key, score);
+      }
+      return [date, score] as const;
+    })
+  );
+  return new Map(scores.filter((x) => x !== null));
 }

@@ -38,6 +38,8 @@ type AddFoodSheetProps = {
   onCreateFood?: () => void;
   /** Заголовок над поиском (например, "Select ingredient"). */
   title?: string;
+  /** Подпись нижней кнопки вместо «Закрыть» («Готово · 3» при сборе плана). */
+  closeLabel?: string;
   /** Свой z-index, когда список открывается поверх другой шторки. */
   zIndex?: number;
   /** Не показывать блюда пользователя (нужно при выборе ингредиентов). */
@@ -120,6 +122,7 @@ const AddFoodSheet = ({
   onSelectProduct,
   onCreateFood,
   title,
+  closeLabel,
   zIndex,
   hideCustom = false,
   onEditCustom,
@@ -299,8 +302,12 @@ const AddFoodSheet = ({
         </div>
 
         <div className={styles["actions"]}>
-          <button type="button" className={styles["close-btn"]} onClick={onClose}>
-            {t("closeBtn")}
+          <button
+            type="button"
+            className={closeLabel ? styles["create-btn"] : styles["close-btn"]}
+            onClick={onClose}
+          >
+            {closeLabel ?? t("closeBtn")}
           </button>
           {onCreateFood && (
             <button type="button" className={styles["create-btn"]} onClick={onCreateFood}>
@@ -315,4 +322,4 @@ const AddFoodSheet = ({
   );
 };
 
-export default AddFoodSheet;
+export default AddFoodSheet;

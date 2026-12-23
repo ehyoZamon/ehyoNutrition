@@ -8,6 +8,7 @@ import { useLocale, useTranslations } from "next-intl";
 import styles from "./quantitySheet.module.css";
 import BodyPortal from "@/components/BodyPortal";
 import { DiaryProduct } from "./addFoodSheet";
+import type { MealType } from "./addFoodProvider";
 
 // productDetails is now one file per product slug (see lib/productDetail.ts)
 // instead of a single productDetails.json — loaded on demand below.
@@ -58,6 +59,15 @@ function scaleAmountString(value: string, factor: number): string {
   return unit ? `${numStr} ${unit}` : numStr;
 }
 
+type PlanMealChoice = Exclude<MealType, "uncategorized">;
+const PLAN_MEAL_CHOICES: PlanMealChoice[] = ["breakfast", "lunch", "dinner", "snacks"];
+const PLAN_MEAL_FALLBACK: Record<PlanMealChoice, string> = {
+  breakfast: "Breakfast",
+  lunch: "Lunch",
+  dinner: "Dinner",
+  snacks: "Snacks",
+};
+
 type QuantitySheetProps = {
   open: boolean;
   product: DiaryProduct | null;
@@ -66,8 +76,16 @@ type QuantitySheetProps = {
     product: DiaryProduct,
     amountLabel: string,
     grams: number,
-    status?: "consumed" | "planned"
+    status?: "consumed" | "planned",
+    meal?: PlanMealChoice
   ) => void;
+  /**
+   * Добавление в план будущего дня: остаётся одна главная кнопка «В план»,
+   * «съедено» для будущего дня не имеет смысла.
+   */
+  planOnly?: boolean;
+  /** Показать выбор приёма пищи (план будущего дня с вкладки «Все»). */
+  askMeal?: boolean;
   /**
    * "add" (default) — сумма по умолчанию берётся из base serving продукта,
    * кнопка подтверждения подписана как "Add".
@@ -133,6 +151,8 @@ const QuantitySheet = ({
   mode = "add",
   initialGrams,
   userProfile = null,
+  planOnly = false,
+  askMeal = false,
 }: QuantitySheetProps) => {
   const locale = useLocale();
   const t = useTranslations("FoodDiary");
@@ -328,6 +348,10 @@ const QuantitySheet = ({
   const visibleVitaminRows = vitaminsExpanded ? vitaminRows : vitaminRows.slice(0, VISIBLE_ROWS);
   const visibleMineralRows = mineralsExpanded ? mineralRows : mineralRows.slice(0, VISIBLE_ROWS);
 
+  // Приём пищи для плана будущего дня (если askMeal). Выбор не сбрасываем: обычно
+  // подряд добавляют несколько продуктов в один и тот же приём пищи.
+  const [planMeal, setPlanMeal] = useState<PlanMealChoice>("breakfast");
+
   if (!open || !product) return null;
 
   const handleQuantityChange = (value: string) => {
@@ -349,7 +373,7 @@ const QuantitySheet = ({
 
     if (!isEdit) markProductUsed(slug); // при редактировании записи порядок не меняем
 
-    onAdd(product, amountLabel, gramsTotal, status);
+    onAdd(product, amountLabel, gramsTotal, status, askMeal ? planMeal : undefined);
   };
   const actionLabel = isEdit ? t("saveBtn") : t("addBtn");
 
@@ -480,6 +504,23 @@ const QuantitySheet = ({
             )}
           </div>
 
+          {askMeal && !isEdit && (
+            <div className={styles["meal-choice"]} role="radiogroup">
+              {PLAN_MEAL_CHOICES.map((m) => (
+                <button
+                  type="button"
+                  key={m}
+                  role="radio"
+                  aria-checked={planMeal === m}
+                  className={`${styles["meal-choice-btn"]} ${planMeal === m ? styles["meal-choice-btn--active"] : ""}`}
+                  onClick={() => setPlanMeal(m)}
+                >
+                  {tt(`meals.${m}`, PLAN_MEAL_FALLBACK[m])}
+                </button>
+              ))}
+            </div>
+          )}
+
           <div className={styles["actions"]}>
             <button type="button" className={styles["cancel-btn"]} onClick={onClose}>
               {t("cancelBtn")}
@@ -487,15 +528,17 @@ const QuantitySheet = ({
             {!isEdit && (
               <button
                 type="button"
-                className={styles["plan-btn"]}
+                className={planOnly ? styles["add-btn"] : styles["plan-btn"]}
                 onClick={() => handleAdd("planned")}
               >
                 {tt("planBtn", "Plan")}
               </button>
             )}
-            <button type="button" className={styles["add-btn"]} onClick={() => handleAdd("consumed")}>
-              {actionLabel}
-            </button>
+            {(isEdit || !planOnly) && (
+              <button type="button" className={styles["add-btn"]} onClick={() => handleAdd("consumed")}>
+                {actionLabel}
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -503,4 +546,4 @@ const QuantitySheet = ({
   );
 };
 
-export default QuantitySheet;
+export default QuantitySheet;

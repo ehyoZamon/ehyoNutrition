@@ -34,6 +34,8 @@ export const AnalyticsEvent = {
   FoodEdited: "food_edited",
   FoodRemoved: "food_removed",
   PlanConfirmed: "plan_confirmed",
+  PlanCopied: "plan_copied",
+  PlanCleared: "plan_cleared",
   MealTabSelect: "meal_tab_select",
   CalendarOpen: "calendar_open",
   DiaryDateSelect: "diary_date_select",

@@ -4,16 +4,20 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useRef,
   useState,
   type ReactNode,
 } from "react";
 import { format } from "date-fns";
+import { ru, enUS } from "date-fns/locale";
+import { useLocale, useTranslations } from "next-intl";
 import dynamic from "next/dynamic";
 import type { DiaryProduct } from "@/components/food-diary/addFoodSheet";
 import BodyPortal from "@/components/BodyPortal";
 import { addDiaryEntry } from "@/lib/diary";
+import { DIARY_CHANGED_EVENT } from "@/lib/reminderEvents";
 import { getUserProfile, UserProfile } from "@/lib/userProfile";
 import { useBackHandler } from "@/lib/backHandler";
 import { AnalyticsEvent, track } from "@/lib/analytics";
@@ -50,6 +54,22 @@ type AddFoodContextValue = {
   /** Открывает AddFoodSheet поверх любой страницы. */
   openAddFood: () => void;
   /**
+   * Тот же список, но продукты уходят в план на дату date (yyyy-MM-dd).
+   * Список не закрывается после каждого продукта — план обычно собирают из
+   * нескольких. Без meal приём пищи выбирают в окне количества.
+   */
+  openAddFoodForPlan: (date: string, meal?: MealType) => void;
+  /**
+   * Тот же список, но выбранное не пишется в дневник, а отдаётся в onPick —
+   * так меню собирают в окне «Составить план» и сохраняют всё разом.
+   */
+  pickFood: (title: string, onPick: (product: DiaryProduct, grams: number) => void) => void;
+  /**
+   * Дневник сообщает, что открыт будущий день: тогда и «+» в нижнем меню
+   * добавляет в план этого дня, а не на сегодня. null — обычное поведение.
+   */
+  setPlanDay: (date: string | null) => void;
+  /**
    * Страница дневника сообщает, какая вкладка приёма пищи сейчас выбрана —
    * тогда продукт уходит именно в неё. Со всех остальных страниц (и на
    * вкладке "All") приём пищи определяется по времени суток.
@@ -64,6 +84,10 @@ type AddFoodContextValue = {
   diaryVersion: number;
 };
 
+type PlanTarget =
+  | { date: string; meal: MealType | null }
+  | { title: string; onPick: (product: DiaryProduct, grams: number) => void };
+
 const AddFoodContext = createContext<AddFoodContextValue | null>(null);
 
 export function useAddFood(): AddFoodContextValue {
@@ -75,6 +99,8 @@ export function useAddFood(): AddFoodContextValue {
 }
 
 export default function AddFoodProvider({ children }: { children: ReactNode }) {
+  const t = useTranslations("FoodDiary");
+  const locale = useLocale();
   const [isAddSheetOpen, setIsAddSheetOpen] = useState(false);
   const [isQuantitySheetOpen, setIsQuantitySheetOpen] = useState(false);
   const [isCreateFoodOpen, setIsCreateFoodOpen] = useState(false);
@@ -87,17 +113,36 @@ export default function AddFoodProvider({ children }: { children: ReactNode }) {
   // ref, а не state: страница дневника пишет сюда при каждой смене вкладки,
   // и перерисовывать из-за этого весь layout не нужно.
   const preferredMealRef = useRef<MealFilter>("all");
+  // Куда добавляем: null — на сегодня; иначе — план на дату (и приём пищи, если
+  // его уже выбрали на экране дня). State: от него зависит вид обеих шторок.
+  const [plan, setPlan] = useState<PlanTarget | null>(null);
+  // Сколько блюд добавлено в план за одно открытие списка — «Готово · 3»
+  const [planAdded, setPlanAdded] = useState(0);
+  const planDayRef = useRef<string | null>(null);
+  const setPlanDay = useCallback((date: string | null) => {
+    planDayRef.current = date;
+  }, []);
+
+  // План изменили в обход этого окна (копирование дня, очистка, позже — ИИ-чат):
+  // поднимаем diaryVersion, чтобы дневник и статистика перечитались.
+  useEffect(() => {
+    const bump = () => setDiaryVersion((v) => v + 1);
+    window.addEventListener(DIARY_CHANGED_EVENT, bump);
+    return () => window.removeEventListener(DIARY_CHANGED_EVENT, bump);
+  }, []);
 
   const setPreferredMeal = useCallback((meal: MealFilter) => {
     preferredMealRef.current = meal;
   }, []);
 
-  const openAddFood = useCallback(() => {
+  const openSheet = useCallback((target: PlanTarget | null) => {
     // Не открываем список, если это «хвостовой» клик во время/сразу после смены
     // страницы: страница ещё выезжает, и под пальцем может оказаться кнопка «Add».
     if (isNavigationSettling()) return;
 
-    track(AnalyticsEvent.AddFoodOpen);
+    setPlan(target);
+    setPlanAdded(0);
+    track(AnalyticsEvent.AddFoodOpen, target ? { target: "plan" } : undefined);
     // Профиль (вес, рост, пол) мог измениться в настройках, пока провайдер
     // жил в layout — перечитываем при каждом открытии.
     getUserProfile()
@@ -105,6 +150,20 @@ export default function AddFoodProvider({ children }: { children: ReactNode }) {
       .catch((e) => console.error("Не удалось загрузить профиль:", e));
     setIsAddSheetOpen(true);
   }, []);
+
+  // Без аргументов: кнопка «Add» в навбаре передаёт сюда событие клика
+  const openAddFood = useCallback(() => {
+    const date = planDayRef.current;
+    openSheet(date ? { date, meal: null } : null);
+  }, [openSheet]);
+  const openAddFoodForPlan = useCallback(
+    (date: string, meal?: MealType) => openSheet({ date, meal: meal ?? null }),
+    [openSheet]
+  );
+  const pickFood = useCallback<AddFoodContextValue["pickFood"]>(
+    (title, onPick) => openSheet({ title, onPick }),
+    [openSheet]
+  );
 
   // Список продуктов НЕ закрываем: он остаётся смонтированным под окном
   // количества (z-index 1000 против 1100), поэтому после «Отмены» пользователь
@@ -119,20 +178,39 @@ export default function AddFoodProvider({ children }: { children: ReactNode }) {
       product: DiaryProduct,
       _amountLabel: string,
       grams: number,
-      status: "consumed" | "planned" = "consumed"
+      status: "consumed" | "planned" = "consumed",
+      chosenMeal?: MealType
     ) => {
-      const dateStr = format(new Date(), "yyyy-MM-dd"); // всегда текущий день
+      if (plan && "onPick" in plan) {
+        plan.onPick(product, grams);
+        setPlanAdded((n) => n + 1);
+        setIsQuantitySheetOpen(false);
+        setSelectedProduct(null);
+        return;
+      }
+
+      // Обычное добавление — всегда на сегодня; из плана будущего дня — на его дату
+      const dateStr = plan?.date ?? format(new Date(), "yyyy-MM-dd");
+      if (plan) status = "planned";
       const preferred = preferredMealRef.current;
       const meal: MealType =
-        preferred === "all" ? resolveMealByTime(new Date()) : preferred;
+        chosenMeal ??
+        plan?.meal ??
+        (preferred === "all" ? resolveMealByTime(new Date()) : preferred);
 
       try {
         await addDiaryEntry(product.id, grams, dateStr, meal, status);
-        track(AnalyticsEvent.FoodAdded, { meal_type: meal, entry_status: status });
+        track(AnalyticsEvent.FoodAdded, {
+          meal_type: meal,
+          entry_status: status,
+          ...(plan ? { target: "future_plan" } : {}),
+        });
         setDiaryVersion((v) => v + 1);
         // Запись успешно сохранена («Добавить» или «В план») — закрываем и список.
         // При ошибке список остаётся открытым, чтобы можно было повторить.
-        setIsAddSheetOpen(false);
+        // План будущего дня собирают из нескольких блюд — список не закрываем.
+        if (plan) setPlanAdded((n) => n + 1);
+        else setIsAddSheetOpen(false);
       } catch (e) {
         console.error("Не удалось добавить запись:", e);
       } finally {
@@ -140,7 +218,7 @@ export default function AddFoodProvider({ children }: { children: ReactNode }) {
         setSelectedProduct(null);
       }
     },
-    []
+    [plan]
   );
 
   // «Отмена»: закрывается только окно количества, список остаётся.
@@ -193,9 +271,20 @@ export default function AddFoodProvider({ children }: { children: ReactNode }) {
   }, isQuantitySheetOpen);
 
   const value = useMemo<AddFoodContextValue>(
-    () => ({ openAddFood, setPreferredMeal, editCustomFood, diaryVersion }),
-    [openAddFood, setPreferredMeal, editCustomFood, diaryVersion]
+    () => ({ openAddFood, openAddFoodForPlan, pickFood, setPlanDay, setPreferredMeal, editCustomFood, diaryVersion }),
+    [openAddFood, openAddFoodForPlan, pickFood, setPlanDay, setPreferredMeal, editCustomFood, diaryVersion]
   );
+
+  // «Завтрак · чт, 24 дек.» — видно, куда именно попадёт продукт
+  const picking = plan !== null && "onPick" in plan;
+  const planTitle = !plan
+    ? undefined
+    : "onPick" in plan
+      ? plan.title
+      : [
+        plan.meal ? t(`meals.${plan.meal}`) : t("planShort"),
+        format(new Date(`${plan.date}T00:00:00`), "EEEEEE, d MMM", { locale: locale === "ru" ? ru : enUS }),
+      ].join(" · ");
 
   return (
     <AddFoodContext.Provider value={value}>
@@ -210,7 +299,10 @@ export default function AddFoodProvider({ children }: { children: ReactNode }) {
           onSelectProduct={handleSelectProduct}
           onCreateFood={handleCreateFoodOpen}
           onEditCustom={(product: DiaryProduct) => editCustomFood(product.id)}
-          showPacksHint
+          // из «Составить план» в настройки не уводим: несохранённое меню пропало бы
+          showPacksHint={!picking}
+          title={planTitle}
+          closeLabel={planAdded > 0 ? t("planDone", { count: planAdded }) : undefined}
         />
 
         <CreateFoodSheet
@@ -227,8 +319,10 @@ export default function AddFoodProvider({ children }: { children: ReactNode }) {
           onClose={handleQuantityClose}
           onAdd={handleQuantityAdd}
           userProfile={profile}
+          planOnly={plan !== null}
+          askMeal={plan !== null && "meal" in plan && plan.meal === null}
         />
       </BodyPortal>
     </AddFoodContext.Provider>
   );
-}
+}

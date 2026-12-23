@@ -13,6 +13,7 @@ import {
   startOfWeek,
   endOfWeek,
   addDays,
+  differenceInCalendarDays,
   isSameDay,
   isToday,
   isSameMonth,
@@ -45,8 +46,23 @@ import {
   updateDiaryEntry,
   confirmPlannedEntry,
   getDiaryEntriesByDate,
-  getDatesWithEntriesInRange,
+  getDayMarksInRange,
 } from "@/lib/diary";
+import {
+  PLAN_HORIZON_DAYS,
+  clearMealPlan,
+  isPlannableDate,
+  restorePlan,
+  snapshotPlan,
+  type PlanSnapshot,
+} from "@/lib/mealPlan";
+import {
+  DayStrip,
+  PlanDayView,
+  PlanSheet,
+  TomorrowCard,
+  stripRange,
+} from "@/components/food-diary/mealPlanner";
 
 import { parseServingInfo, formatAmountLabel } from "@/lib/servingInfo";
 import { useServingUnitLabels } from "@/lib/useServingUnitLabels";
@@ -76,7 +92,7 @@ const NutrientDetailSheet = dynamic(() => import("@/components/food-diary/nutrie
 // instead of a single productDetails.json — loaded on demand below.
 
 // ---- Types ----
-type DayTone = "green" | "coral" | "muted";
+type DayTone = "green" | "coral" | "muted" | "planned";
 
 type FoodEntry = {
   id: number; // id строки в diary
@@ -149,11 +165,44 @@ const FoodDiaryClient = () => {
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
   const [selectedMeal, setSelectedMeal] = useState<MealFilter>("all");
   const [entryList, setEntryList] = useState<FoodEntry[]>([]);
-  const [datesWithEntries, setDatesWithEntries] = useState<Set<string>>(new Set());
+  // Какой день сейчас лежит в entryList: при быстром листании ленты дней ответы
+  // базы могут прийти не по порядку, и чужой день показывать нельзя.
+  const [loadedDate, setLoadedDate] = useState<string | null>(null);
+  const requestedDate = useRef<string>("");
+  // Отметки календаря: дни, где что-то съедено, и дни, где есть план
+  const [dayMarks, setDayMarks] = useState<{ consumed: Set<string>; planned: Set<string> }>(() => ({
+    consumed: new Set(),
+    planned: new Set(),
+  }));
 
   // Добавление продукта (AddFoodSheet + QuantitySheet) живёт в AddFoodProvider
   // и общее для всех страниц с нижним меню.
-  const { openAddFood, setPreferredMeal, diaryVersion } = useAddFood();
+  const { openAddFood, openAddFoodForPlan, setPlanDay, setPreferredMeal, diaryVersion } = useAddFood();
+
+  // ---- План на будущие дни ----
+  // Сегодня и прошлые дни — обычный дневник. Будущий день — отдельный экран
+  // (PlanDayView): только план, без вкладок, воды и отметок «съедено».
+  const selectedStr = format(selectedDate, "yyyy-MM-dd");
+  const isFutureDay = selectedStr > todayStr;
+  const canPlanDay = isPlannableDate(selectedStr);
+
+  // «+» в нижнем меню на будущем дне добавляет в его план, а не на сегодня
+  useEffect(() => {
+    setPlanDay(isFutureDay && canPlanDay ? selectedStr : null);
+    return () => setPlanDay(null);
+  }, [isFutureDay, canPlanDay, selectedStr, setPlanDay]);
+
+  // Окно «Составить план»: с какого дня начинать и (для «повторить») какой день копируем
+  const [planner, setPlanner] = useState<{ startDate: string; sourceDate?: string } | null>(null);
+
+  // «План добавлен · Отменить»: вместо вопросов «вы уверены?» любое действие
+  // с планом можно вернуть, пока видна эта полоска.
+  const [undo, setUndo] = useState<{ text: string; snapshot: PlanSnapshot } | null>(null);
+  useEffect(() => {
+    if (!undo) return;
+    const timer = window.setTimeout(() => setUndo(null), 7000);
+    return () => window.clearTimeout(timer);
+  }, [undo]);
 
   // Редактирование уже добавленной записи (клик по элементу intake-list)
   const [isEditSheetOpen, setIsEditSheetOpen] = useState(false);
@@ -254,15 +303,16 @@ const dateFnsLocale = useMemo(() => (locale === "ru" ? ru : enUS), [locale]);
   useEffect(() => {
     let cancelled = false;
 
+    // Для будущего дня план и есть содержимое дня: показываем, что он даст, целиком
+    const main = isFutureDay ? "planned" : "consumed";
+    const pick = (status: FoodEntry["status"]) =>
+      entryList.filter((e) => e.status === status).map((e) => ({ productId: e.productId, grams: e.grams }));
+
     computeDailyValueData(
-      entryList
-        .filter((e) => e.status === "consumed")
-        .map((e) => ({ productId: e.productId, grams: e.grams })),
+      pick(main),
       productMap,
       profile,
-      entryList
-        .filter((e) => e.status === "planned")
-        .map((e) => ({ productId: e.productId, grams: e.grams }))
+      isFutureDay ? [] : pick("planned")
     ).then((data) => {
       if (!cancelled) setDailyValueData(data);
     });
@@ -270,7 +320,7 @@ const dateFnsLocale = useMemo(() => (locale === "ru" ? ru : enUS), [locale]);
     return () => {
       cancelled = true;
     };
-  }, [entryList, productMap, profile]);
+  }, [entryList, productMap, profile, isFutureDay]);
 
   // ---- Вода ----
   // Норма считается из веса и пола в профиле; сам объём хранится по дням
@@ -332,6 +382,7 @@ const dateFnsLocale = useMemo(() => (locale === "ru" ? ru : enUS), [locale]);
   const loadEntriesForDate = useCallback(
     async (date: Date) => {
       const dateStr = format(date, "yyyy-MM-dd");
+      requestedDate.current = dateStr;
       const rows = await getDiaryEntriesByDate(dateStr);
       const productLocale = locale === "ru" ? "ru" : "en";
 
@@ -385,8 +436,10 @@ const dateFnsLocale = useMemo(() => (locale === "ru" ? ru : enUS), [locale]);
         })
       );
 
+      if (requestedDate.current !== dateStr) return; // уже выбран другой день
       setDayProducts(catalogProducts);
       setEntryList(mapped);
+      setLoadedDate(dateStr);
     },
     // catalogVersion — после импорта пакета продукты дня берутся из обновлённого каталога
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -396,13 +449,17 @@ const dateFnsLocale = useMemo(() => (locale === "ru" ? ru : enUS), [locale]);
   // ---- Загрузка "покрашенных" дат для текущей сетки календаря ----
   const loadDatesWithEntries = useCallback(async () => {
     if (weeks.length === 0) return;
-    const from = format(weeks[0][0], "yyyy-MM-dd");
+    // Календарь показывает месяц, лента дней — месяц назад и две недели вперёд
     const lastWeek = weeks[weeks.length - 1];
-    const to = format(lastWeek[lastWeek.length - 1], "yyyy-MM-dd");
+    const strip = stripRange(today, selectedDate);
+    const keys = [weeks[0][0], lastWeek[lastWeek.length - 1], strip.from, strip.to]
+      .map((d) => format(d, "yyyy-MM-dd"))
+      .sort();
+    const from = keys[0];
+    const to = keys[keys.length - 1];
 
-    const set = await getDatesWithEntriesInRange(from, to);
-    setDatesWithEntries(set);
-  }, [weeks]);
+    setDayMarks(await getDayMarksInRange(from, to));
+  }, [weeks, today, selectedDate]);
 
   useEffect(() => {
     if (!customReady) return; // ждём свои блюда, чтобы их записи не показались как "Unknown product"
@@ -417,10 +474,14 @@ const dateFnsLocale = useMemo(() => (locale === "ru" ? ru : enUS), [locale]);
     if (!isSameMonth(date, viewMonth)) return "muted";
 
     const key = format(date, "yyyy-MM-dd");
-    if (key > todayStr) return "muted"; // будущее — не красим
+    // будущее: выделяем дни, на которые уже есть план
+    if (key > todayStr) return dayMarks.planned.has(key) ? "planned" : "muted";
 
-    return datesWithEntries.has(key) ? "green" : "coral";
+    return dayMarks.consumed.has(key) ? "green" : "coral";
   };
+
+  // Точка под числом — на этот день есть неотмеченный план
+  const hasPlanMark = (date: Date) => dayMarks.planned.has(format(date, "yyyy-MM-dd"));
 
   const handleSelectDate = (date: Date) => {
     track(AnalyticsEvent.DiaryDateSelect, { is_today: isToday(date) });
@@ -435,7 +496,8 @@ const dateFnsLocale = useMemo(() => (locale === "ru" ? ru : enUS), [locale]);
   const goNextMonth = () => setViewMonth((m) => addMonths(m, 1));
 
   const removeEntry = async (id: number, entryStatus?: "consumed" | "planned") => {
-    if (!isToday(selectedDate)) return; // страховка: удаление доступно только для сегодняшнего дня
+    // страховка: удалять можно за сегодня, а в будущих днях — только план
+    if (!isToday(selectedDate) && !(isFutureDay && entryStatus === "planned")) return;
 
     const dateStr = format(selectedDate, "yyyy-MM-dd");
     try {
@@ -462,16 +524,17 @@ const dateFnsLocale = useMemo(() => (locale === "ru" ? ru : enUS), [locale]);
     if (handledDiaryVersion.current === diaryVersion) return;
     handledDiaryVersion.current = diaryVersion;
 
-    // Новая запись всегда на сегодня — на другой дате список не трогаем.
-    if (isToday(selectedDate)) {
-      loadEntriesForDate(selectedDate);
-    }
+    // Запись могла уйти на сегодня или в план выбранного будущего дня
+    // (а через копирование плана — на любой день), поэтому перечитываем
+    // выбранный день всегда — это один запрос.
+    loadEntriesForDate(selectedDate);
     loadDatesWithEntries();
   }, [diaryVersion, selectedDate, loadEntriesForDate, loadDatesWithEntries]);
 
   // ---- Редактирование существующей записи ----
   const handleEntryClick = (entry: FoodEntry) => {
-    if (!isToday(selectedDate)) return; // редактирование доступно только для сегодняшнего дня
+    // редактирование: сегодня — всё, в будущих днях — план
+    if (!isToday(selectedDate) && !(isFutureDay && entry.status === "planned")) return;
     if (!productMap.has(entry.productId)) return; // неизвестный продукт нечем редактировать
     setEditingEntry(entry);
     setIsEditSheetOpen(true);
@@ -530,13 +593,20 @@ const dateFnsLocale = useMemo(() => (locale === "ru" ? ru : enUS), [locale]);
     setConfirmingPlanEntry(null);
   };
 
-  const handlePlanConfirmYes = async () => {
+  // Остальные неотмеченные блюда того же приёма пищи — чтобы отметить весь обед сразу
+  const sameMealPlanned = confirmingPlanEntry
+    ? entryList.filter((e) => e.status === "planned" && e.meal === confirmingPlanEntry.meal)
+    : [];
+
+  const handlePlanConfirmYes = async (wholeMeal: boolean) => {
     if (!confirmingPlanEntry) return;
     const dateStr = format(selectedDate, "yyyy-MM-dd");
+    const confirmed = wholeMeal ? sameMealPlanned : [confirmingPlanEntry];
 
     try {
-      await confirmPlannedEntry(confirmingPlanEntry.id, dateStr);
-      track(AnalyticsEvent.PlanConfirmed, { meal_type: confirmingPlanEntry.meal });
+      for (const entry of confirmed) await confirmPlannedEntry(entry.id, dateStr);
+      setUndo(null); // снимок плана устарел: часть его уже съедена
+      track(AnalyticsEvent.PlanConfirmed, { meal_type: confirmingPlanEntry.meal, count: confirmed.length });
       await loadEntriesForDate(selectedDate);
       await loadDatesWithEntries();
     } catch (e) {
@@ -546,6 +616,45 @@ const dateFnsLocale = useMemo(() => (locale === "ru" ? ru : enUS), [locale]);
       setConfirmingPlanEntry(null);
     }
   };
+
+  // ---- План: удаление, очистка, отмена ----
+  // Без окна подтверждения: действие сразу видно, а «Отменить» возвращает план.
+  const planActionWithUndo = async (text: string, action: () => Promise<unknown>) => {
+    try {
+      const snapshot = await snapshotPlan([selectedStr]);
+      await action(); // дневник перечитается сам (событие из lib/diary.ts)
+      setUndo({ text, snapshot });
+    } catch (e) {
+      console.error("Не удалось изменить план:", e);
+    }
+  };
+
+  const handlePlanRemove = (entry: FoodEntry) =>
+    planActionWithUndo(t("undoRemoved", { name: entry.label }), () => removeEntry(entry.id, "planned"));
+
+  const handlePlanClear = () =>
+    planActionWithUndo(t("undoCleared"), async () => {
+      const count = await clearMealPlan([selectedStr]);
+      track(AnalyticsEvent.PlanCleared, { count, future: isFutureDay });
+    });
+
+  const handlePlanSaved = (snapshot: PlanSnapshot, days: number) => {
+    track(AnalyticsEvent.PlanCopied, { days, from_repeat: Boolean(planner?.sourceDate) });
+    setPlanner(null);
+    setUndo({ text: t("undoSaved", { count: days }), snapshot });
+  };
+
+  const handleUndo = async () => {
+    if (!undo) return;
+    setUndo(null);
+    try {
+      await restorePlan(undo.snapshot);
+    } catch (e) {
+      console.error("Не удалось вернуть план:", e);
+    }
+  };
+
+  const tomorrowStr = format(addDays(today, 1), "yyyy-MM-dd");
 
   // ---- Список записей, видимых под выбранной вкладкой (All/Breakfast/...) ----
   // "Daily value" ниже всегда считается по entryList целиком (весь день),
@@ -575,10 +684,7 @@ const dateFnsLocale = useMemo(() => (locale === "ru" ? ru : enUS), [locale]);
     [entryList]
   );
 
-  const entriesCountLabel = `${allConsumedEntries.length} ${
-    allConsumedEntries.length === 1 ? tt("entrySingular", "entry") : tt("entriesPlural", "entries")
-  }`;
-  
+  const entriesCountLabel = t("entryCount", { count: allConsumedEntries.length });
 
   const mealLabel = (key: MealFilter) => tt(`meals.${key}`, MEAL_FALLBACK_LABELS[key]);
 
@@ -586,8 +692,6 @@ const dateFnsLocale = useMemo(() => (locale === "ru" ? ru : enUS), [locale]);
     selectedMeal === "all"
       ? t("addFoodButton")
       : `${tt("addToMealPrefix", "Add to")} ${mealLabel(selectedMeal)}`;
-
-  
 
   // ---- Разбивка нутриента по продуктам ----
   // Открывает сразу (с процентом, уже известным дашборду, чтобы кольцо не
@@ -646,13 +750,13 @@ const dateFnsLocale = useMemo(() => (locale === "ru" ? ru : enUS), [locale]);
       } = await computeNutrientBreakdown(
           slug,
           entryList
-            .filter((e) => e.status === "consumed")
+            .filter((e) => e.status === (isFutureDay ? "planned" : "consumed"))
             .map((e) => ({ productId: e.productId, grams: e.grams })),
           productMap,
           profile,
           loc,
           entryList
-            .filter((e) => e.status === "planned")
+            .filter((e) => e.status === "planned" && !isFutureDay)
             .map((e) => ({ productId: e.productId, grams: e.grams }))
         );
       setNutrientRows(rows);
@@ -707,6 +811,7 @@ const dateFnsLocale = useMemo(() => (locale === "ru" ? ru : enUS), [locale]);
   useBackHandler(() => { handleDeleteClose(); return true; }, isDeleteConfirmOpen);
   useBackHandler(() => { handlePlanConfirmNo(); return true; }, isPlanConfirmOpen);
   useBackHandler(() => { handleNutrientClose(); return true; }, isNutrientSheetOpen);
+  useBackHandler(() => { setPlanner(null); return true; }, planner !== null);
 
   return (
     <div className={styles["main-layout"]}>
@@ -802,6 +907,7 @@ const dateFnsLocale = useMemo(() => (locale === "ru" ? ru : enUS), [locale]);
                             todayFlag ? styles["calendar-day--today"] : "",
                             selected && !todayFlag ? styles["calendar-day--selected"] : "",
                             styles[`calendar-day--${tone}`],
+                            inMonth && hasPlanMark(date) ? styles["calendar-day--has-plan"] : "",
                           ].join(" ")}
                         >
                           {format(date, "d")}
@@ -827,15 +933,62 @@ const dateFnsLocale = useMemo(() => (locale === "ru" ? ru : enUS), [locale]);
       <div className={styles["content-container"]}>
         <div className={styles["content"]}>
 
+          <DayStrip
+            today={today}
+            selected={selectedDate}
+            marks={dayMarks}
+            profile={profile}
+            onSelect={handleSelectDate}
+          />
+
           {/* Today's / selected day intake */}
           <div className={styles["intake-title"]}>
-            <h2>{isToday(selectedDate) ? t("todaysIntake") : t("intake")}</h2>            
-            <p className={styles["intake-count"]}>{entriesCountLabel}</p>
+            <h2>
+              {isToday(selectedDate)
+                ? t("todaysIntake")
+                : isFutureDay
+                  ? t(selectedStr === tomorrowStr ? "planTomorrowTitle" : "planDayTitle")
+                  : t("intake")}
+            </h2>
+            {!isFutureDay && <p className={styles["intake-count"]}>{entriesCountLabel}</p>}
+            {/* В ленте видно по три дня вокруг выбранного: дальше «сегодня» уже за краем */}
+            {Math.abs(differenceInCalendarDays(selectedDate, today)) > 3 && (
+              <button type="button" className={styles["link-btn"]} onClick={() => handleSelectDate(today)}>
+                {t("backToToday")}
+              </button>
+            )}
           </div>
           
 
           
 
+          {isFutureDay && canPlanDay && (
+            <PlanDayView
+              key={selectedStr}
+              date={selectedStr}
+              entries={entryList}
+              loaded={loadedDate === selectedStr}
+              goalKcal={dailyValueData.caloriesGoal}
+              onAdd={(meal) => openAddFoodForPlan(selectedStr, meal)}
+              onEdit={handleEntryClick}
+              onRemove={handlePlanRemove}
+              onClear={handlePlanClear}
+              onRepeat={() =>
+                setPlanner({
+                  startDate: format(addDays(selectedDate, 1), "yyyy-MM-dd"),
+                  sourceDate: selectedStr,
+                })
+              }
+              onPlanMore={() => setPlanner({ startDate: selectedStr })}
+              onSaved={handlePlanSaved}
+            />
+          )}
+
+          {isFutureDay && !canPlanDay && (
+            <p className={styles["intake-empty"]}>{t("planHorizonHint", { days: PLAN_HORIZON_DAYS })}</p>
+          )}
+
+          {!isFutureDay && (
           <div className={styles["intake-list"]}>
             {/* Meal tabs: All / Breakfast / Lunch / Dinner / Snacks */}
             <div className={styles["meal-tabs"]}>
@@ -998,14 +1151,36 @@ const dateFnsLocale = useMemo(() => (locale === "ru" ? ru : enUS), [locale]);
               </button>
             )}
 
+            {/* Удачный день можно взять за основу плана */}
+            {entryList.length > 0 && loadedDate === selectedStr && (
+              <button
+                type="button"
+                className={styles["link-btn"]}
+                onClick={() => setPlanner({ startDate: tomorrowStr, sourceDate: selectedStr })}
+              >
+                {t("repeatDay")}
+              </button>
+            )}
           </div>
+          )}
 
+          {isToday(selectedDate) && (
+            <TomorrowCard
+              today={today}
+              version={diaryVersion}
+              onOpenDay={handleSelectDate}
+              onPlan={() => setPlanner({ startDate: tomorrowStr })}
+            />
+          )}
+
+          {!isFutureDay && (
           <WaterModule
             amountMl={waterMl}
             goalMl={waterGoalMl}
             editable={isToday(selectedDate)}
             onChange={changeWater}
           />
+          )}
 
           <DailyValueModule {...dailyValueData} onNutrientClick={handleNutrientClick} />
         </div>
@@ -1059,12 +1234,44 @@ const dateFnsLocale = useMemo(() => (locale === "ru" ? ru : enUS), [locale]);
                 <button
                   type="button"
                   className={styles["plan-confirm-yes"]}
-                  onClick={handlePlanConfirmYes}
+                  onClick={() => handlePlanConfirmYes(false)}
                 >
                   {tt("yes", "Yes")}
                 </button>
               </div>
+              {sameMealPlanned.length > 1 && (
+                <button
+                  type="button"
+                  className={styles["link-btn"]}
+                  onClick={() => handlePlanConfirmYes(true)}
+                >
+                  {t("confirmWholeMeal", {
+                    meal: mealLabel(confirmingPlanEntry.meal),
+                    count: sameMealPlanned.length,
+                  })}
+                </button>
+              )}
             </div>
+          </div>
+        </BodyPortal>
+      )}
+
+      {planner && (
+        <PlanSheet
+          startDate={planner.startDate}
+          sourceDate={planner.sourceDate}
+          onClose={() => setPlanner(null)}
+          onSaved={handlePlanSaved}
+        />
+      )}
+
+      {undo && (
+        <BodyPortal>
+          <div className={styles["undo-bar"]} role="status">
+            <span className={styles["undo-text"]}>{undo.text}</span>
+            <button type="button" className={styles["undo-btn"]} onClick={handleUndo}>
+              {t("undo")}
+            </button>
           </div>
         </BodyPortal>
       )}
@@ -1094,4 +1301,4 @@ const dateFnsLocale = useMemo(() => (locale === "ru" ? ru : enUS), [locale]);
   );
 };
 
-export default FoodDiaryClient;
+export default FoodDiaryClient;

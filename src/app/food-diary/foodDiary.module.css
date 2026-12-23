@@ -694,3 +694,860 @@
 :global(html.dark) .decor-top--dark {
   display: block;
 }
+
+/* ============================================================
+   План на будущие дни (components/food-diary/mealPlanner.tsx)
+   ============================================================ */
+
+/* Календарь: будущий день с планом и точка «есть план» под числом */
+.calendar-day--planned {
+  color: var(--color-accent-dark);
+  font-weight: 700;
+}
+
+.calendar-day--has-plan {
+  position: relative;
+}
+
+.calendar-day--has-plan::after {
+  content: "";
+  position: absolute;
+  bottom: 2px;
+  left: 50%;
+  width: 5px;
+  height: 5px;
+  margin-left: -2.5px;
+  border-radius: 50%;
+  background: var(--color-accent);
+}
+
+/* На заливке «сегодня» точка того же цвета не видна */
+.calendar-day--today.calendar-day--has-plan::after {
+  background: var(--color-on-accent);
+}
+
+/* ---- Лента дней с графиком ---- */
+.day-strip-wrap {
+  width: 100%;
+  flex-shrink: 0;
+}
+
+.day-strip {
+  position: relative; /* от ленты считаются offsetLeft дней и график */
+  width: 100%;
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+
+/* Колонка дня: точка графика и под ней число. Ровно неделя на экране.
+   Без gap: центр колонки = (номер дня + 0.5) в координатах графика. */
+.day-col {
+  flex: 0 0 calc(100% / 7);
+  min-width: 0;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  font-family: var(--font-family);
+  cursor: pointer;
+}
+
+.day-col:active .day-chip {
+  transform: scale(0.96);
+}
+
+/* Область точек: сверху запас под подпись процента, снизу — под саму точку */
+.day-plot {
+  position: relative;
+  display: block;
+  height: 58px;
+  margin: 18px 0 10px;
+}
+
+.day-chart {
+  position: absolute;
+  top: 18px;
+  left: 0;
+  height: 58px;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.day-chart path {
+  vector-effect: non-scaling-stroke;
+}
+
+.day-chart-line,
+.day-chart-dash {
+  fill: none;
+  stroke: var(--color-primary);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+.day-chart-dash {
+  stroke-width: 2;
+  stroke-dasharray: 1 6;
+}
+
+.day-chart-plan .day-chart-dash {
+  stroke: var(--color-accent);
+}
+
+.day-chart-area {
+  fill: url(#day-chart-fade);
+}
+
+.day-chart-fade-stop {
+  stop-color: var(--color-primary);
+}
+
+.day-point {
+  position: absolute;
+  left: 50%;
+  width: 9px;
+  height: 9px;
+  margin: -4.5px 0 0 -4.5px;
+  border-radius: 50%;
+  background: var(--color-green-dark);
+  box-shadow: 0 0 0 2px var(--color-bg);
+}
+
+/* План — ещё не факт: полая точка */
+.day-point--plan {
+  border: 2px solid var(--color-accent-dark);
+  background: var(--color-bg);
+}
+
+.day-point-label {
+  position: absolute;
+  bottom: 11px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 11px;
+  line-height: 1;
+  color: var(--color-text-soft);
+}
+
+.day-col--selected .day-point {
+  width: 13px;
+  height: 13px;
+  margin: -6.5px 0 0 -6.5px;
+}
+
+.day-col--selected .day-point-label {
+  bottom: 14px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--color-text-strong);
+}
+
+.day-strip-note {
+  min-height: 18px;
+  margin: 8px 0 0;
+  font-family: var(--font-family);
+  font-size: 13px;
+  line-height: 18px;
+  text-align: center;
+  color: var(--color-text-soft);
+}
+
+.day-chip {
+  width: 100%;
+  min-width: 0;
+  min-height: 52px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 6px 0;
+  border: 0;
+  border-radius: 16px;
+  background: transparent;
+  color: var(--color-text);
+  font-family: var(--font-family);
+  cursor: pointer;
+}
+
+.day-chip:active {
+  transform: scale(0.96);
+}
+
+.day-chip:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.day-chip-weekday {
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.day-chip-num {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.day-chip--today .day-chip-weekday,
+.day-chip--today .day-chip-num {
+  color: var(--color-green-dark);
+  font-weight: 700;
+}
+
+.day-chip--selected {
+  background: var(--color-primary);
+}
+
+.day-chip--selected .day-chip-weekday,
+.day-chip--selected .day-chip-num {
+  color: var(--color-on-primary);
+}
+
+/* Окно «Составить план»: кружок под числом — на этот день уже есть план */
+.day-chip-marks {
+  height: 7px;
+  display: flex;
+  align-items: center;
+}
+
+.mark-planned {
+  width: 6px;
+  height: 6px;
+  border: 1.5px solid var(--color-accent-dark);
+  border-radius: 50%;
+}
+
+.day-chip--selected .mark-planned {
+  border-color: var(--color-on-primary);
+}
+
+/* ---- Общие мелочи ---- */
+.link-btn {
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: var(--color-green-dark);
+  font-family: var(--font-family);
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.link-btn:active {
+  opacity: 0.6;
+}
+
+.link-btn--danger {
+  color: var(--color-coral-text);
+}
+
+.icon-btn {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: none;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.icon-btn:active {
+  opacity: 0.6;
+}
+
+.soft-btn {
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--color-primary-a15);
+  color: var(--color-green-dark);
+  font-family: var(--font-family);
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.soft-btn:active {
+  transform: scale(0.98);
+}
+
+.intake-title {
+  text-align: center;
+}
+
+.add-button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* ---- Карточка «Завтра» ---- */
+.tomorrow-card {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px 8px 0;
+  border-radius: 20px;
+  background: var(--color-surface);
+}
+
+.tomorrow-main {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  padding: 0 0 0 16px;
+  border: 0;
+  background: none;
+  font-family: var(--font-family);
+  text-align: left;
+  cursor: pointer;
+}
+
+.tomorrow-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.tomorrow-text {
+  font-size: 13px;
+  line-height: 1.3;
+  color: var(--color-text-soft);
+}
+
+/* ---- Экран будущего дня ---- */
+.plan-day {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.plan-loading {
+  min-height: 60vh; /* высота не прыгает, пока читается день */
+}
+
+.plan-summary {
+  padding: 0 4px;
+}
+
+.plan-summary-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-family: var(--font-family);
+}
+
+.plan-summary-kcal {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--color-text-strong);
+}
+
+.plan-summary-goal {
+  font-size: 14px;
+  color: var(--color-text-muted);
+}
+
+.plan-bar {
+  height: 8px;
+  margin-top: 8px;
+  border-radius: 4px;
+  background: var(--color-track);
+  overflow: hidden;
+}
+
+.plan-bar-fill {
+  height: 100%;
+  border-radius: 4px;
+  background: var(--color-primary);
+}
+
+.plan-summary-actions {
+  display: flex;
+  justify-content: space-between;
+  margin: 2px -8px 0;
+}
+
+.plan-empty {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.plan-empty-title {
+  margin: 0 0 4px;
+  font-family: var(--font-family);
+  font-size: 16px;
+  text-align: center;
+  color: var(--color-text);
+}
+
+.plan-empty-text {
+  margin: 0;
+  font-family: var(--font-family);
+  font-size: 14px;
+  line-height: 1.45;
+  text-align: center;
+  color: var(--color-text-soft);
+}
+
+/* Вариант заполнения: «Как обычно», «Как вчера» */
+.fill-option {
+  width: 100%;
+  min-height: 60px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 1.5px solid var(--color-border);
+  border-radius: 18px;
+  background: transparent;
+  font-family: var(--font-family);
+  text-align: left;
+  cursor: pointer;
+}
+
+.fill-option:active {
+  transform: scale(0.99);
+}
+
+.fill-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.fill-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-text-strong);
+}
+
+.fill-hint {
+  font-size: 13px;
+  color: var(--color-text-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fill-action {
+  flex-shrink: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-green-dark);
+}
+
+/* Карточка приёма пищи: вся шапка — кнопка «добавить» */
+.meal-card {
+  width: 100%;
+  border-radius: 20px;
+  background: var(--color-surface);
+}
+
+.meal-card-head {
+  width: 100%;
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 10px 0 14px;
+  border: 0;
+  background: none;
+  font-family: var(--font-family);
+  text-align: left;
+  cursor: pointer;
+}
+
+.meal-card-name {
+  flex: 1;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--color-text-strong);
+}
+
+.meal-card-note {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--color-text-soft);
+}
+
+.meal-card-kcal {
+  font-size: 13px;
+  color: var(--color-text-soft);
+}
+
+.meal-card-add {
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.meal-card-head:active .meal-card-add {
+  transform: scale(0.92);
+}
+
+.meal-dish {
+  display: flex;
+  align-items: center;
+  padding-right: 6px;
+  border-top: 1px solid var(--color-border);
+}
+
+.meal-dish-main {
+  flex: 1;
+  min-width: 0;
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0 6px 14px;
+  border: 0;
+  background: none;
+  font-family: var(--font-family);
+  color: var(--color-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.meal-dish-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.meal-dish-amount {
+  flex-shrink: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  text-align: right;
+  color: var(--color-text-soft);
+}
+
+/* ---- Окно «Составить план» ---- */
+
+/* Ниже списка продуктов (1000) и окна количества (1100): они открываются поверх */
+.planner-overlay {
+  z-index: 950;
+}
+
+.mode-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.mode-chip {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1.5px solid var(--color-border);
+  border-radius: 22px;
+  background: transparent;
+  color: var(--color-text);
+  font-family: var(--font-family);
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.mode-chip--active {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.mode-hint {
+  min-height: 18px;
+  margin: 8px 0 0;
+  font-family: var(--font-family);
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--color-text-soft);
+}
+
+.planner-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+.planner {
+  width: 100%;
+  max-width: clamp(300px, 100vw, 500px);
+  max-height: 90%;
+  display: flex;
+  flex-direction: column;
+  border-radius: 32px 32px 0 0;
+  background: var(--color-white);
+  animation: plan-confirm-slide-up 0.25s ease-out;
+}
+
+.planner-head {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 10px 4px 20px;
+}
+
+.planner-title {
+  margin: 0;
+  font-family: var(--font-family);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--color-text-strong);
+}
+
+.planner-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 20px 16px;
+}
+
+.planner-label {
+  margin: 18px 0 8px;
+  font-family: var(--font-family);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.planner-label:first-child {
+  margin-top: 6px;
+}
+
+.segments {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 18px;
+  background: var(--color-surface);
+}
+
+.segment {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 40px;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  color: var(--color-text);
+  font-family: var(--font-family);
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.segment--active {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.plan-days-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.planner-preview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 10px -8px 0 0;
+}
+
+.planner-preview-head .planner-label {
+  margin: 0;
+}
+
+.preview-day {
+  border-bottom: 1px solid var(--color-border);
+  font-family: var(--font-family);
+}
+
+.preview-day:last-child {
+  border-bottom: 0;
+}
+
+.preview-summary {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.preview-summary::-webkit-details-marker {
+  display: none;
+}
+
+.preview-summary::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  margin: 0 6px 4px 4px;
+  border-right: 2px solid var(--color-text-muted);
+  border-bottom: 2px solid var(--color-text-muted);
+  transform: rotate(45deg);
+}
+
+.preview-day[open] .preview-summary::after {
+  margin-bottom: -4px;
+  transform: rotate(225deg);
+}
+
+.preview-date {
+  flex: 1;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-text-strong);
+}
+
+.preview-kcal {
+  font-size: 13px;
+  color: var(--color-text-soft);
+}
+
+.preview-meal {
+  padding-bottom: 4px;
+}
+
+.preview-meal-head {
+  width: 100%;
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: var(--font-family);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.preview-meal-add {
+  width: 28px;
+  height: 28px;
+  margin-right: -2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-green-dark);
+}
+
+.preview-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: -10px;
+  color: var(--color-text);
+}
+
+.preview-item-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.preview-item-amount {
+  flex-shrink: 0;
+  font-size: 12px;
+  color: var(--color-text-soft);
+}
+
+.planner-footer {
+  flex-shrink: 0;
+  padding: 0 20px max(20px, calc(env(safe-area-inset-bottom) + 20px));
+  border-top: 1px solid var(--color-border-light);
+}
+
+.planner-error {
+  margin: 10px 0 0;
+  font-family: var(--font-family);
+  font-size: 14px;
+  text-align: center;
+  color: var(--color-error);
+}
+
+/* ---- «План добавлен · Отменить» ---- */
+.undo-bar {
+  position: fixed;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom) + 116px);
+  transform: translateX(-50%);
+  z-index: 900;
+  width: calc(100% - 32px);
+  max-width: 460px;
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px 0 18px;
+  border-radius: 18px;
+  background: var(--color-neutral-fill);
+  box-shadow: 0 6px 20px var(--color-black-a25);
+  color: var(--color-on-fill);
+  font-family: var(--font-family);
+  font-size: 14px;
+}
+
+.undo-text {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.undo-btn {
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  background: none;
+  color: var(--color-on-fill);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
