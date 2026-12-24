@@ -1,5 +1,6 @@
 .card {
   width: 100%;
+  padding: 14px 12px;
   background: var(--color-white);
   border-radius: 20px;
   box-sizing: border-box;
@@ -220,7 +221,7 @@
 
 /* Цвета уровня: --bar — заливка, --track — фон полосы */
 .level--high {
-  --bar: var(--color-primary);
+  --bar: var(--color-green);
   --track: var(--color-green-pale);
 }
 

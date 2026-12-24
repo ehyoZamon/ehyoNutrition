@@ -1,4 +1,5 @@
 /* ============================================================
+   СТИЛЬ: Natural / Eco / Earthy
    Глобальная палитра. Все цвета приложения задаются только здесь;
    в .module.css и .tsx используйте var(--color-*).
    Суффиксы -2, -3 … — бывшие отдельные оттенки; сейчас ссылаются на базовый
@@ -11,114 +12,114 @@
 
   /* Базовые */
   --color-on-fill: #fff; /* текст и иконки на цветных заливках — одинаковый в обеих темах */
-  --color-white: #fff;
-  --color-bg:    rgb(252,252,252);
+  --color-white: #fffdf8;
+  --color-bg:    #f8f4ea;
   --color-black: #000;
 
   /* Текст */
-  --color-text-strong:      #333;
+  --color-text-strong:      #2f2a20;
   --color-text-ink:         var(--color-text-strong);
-  --color-text-dark:        #444;
+  --color-text-dark:        #3d372b;
   --color-text-dark-2:      var(--color-text-dark);
   --color-text-dark-3:      var(--color-text-dark);
-  --color-text-secondary:   #555;
+  --color-text-secondary:   #4b4537;
   --color-text-secondary-2: var(--color-text-secondary);
-  --color-text:             #696969;
-  --color-text-soft:        #707070;
+  --color-text:             #575040;
+  --color-text-soft:        #625a48;
   --color-text-soft-2:      var(--color-text-soft);
   --color-text-soft-3:      var(--color-text-soft);
-  --color-text-muted:       #767676;
+  --color-text-muted:       #696150;
   --color-text-muted-2:     var(--color-text-muted);
   --color-text-muted-3:     var(--color-text-muted);
   --color-text-muted-4:     var(--color-text-muted);
 
   /* Поверхности и границы */
-  --color-surface:         #f4f4f4;
+  --color-surface:         #efe9db;
   --color-surface-2:       var(--color-surface);
-  --color-surface-alt:     #f1f1f1;
+  --color-surface-alt:     #ebe4d4;
   --color-surface-alt-2:   var(--color-surface-alt);
-  --color-surface-light:   #f7f7f7;
+  --color-surface-light:   #f5f0e4;
   --color-surface-light-2: var(--color-surface-light);
   --color-surface-light-3: var(--color-surface-light);
-  --color-border-light:    #eee;
+  --color-border-light:    #e9e1d0;
   --color-border-light-2:  var(--color-border-light);
-  --color-border:          #e2e2e2;
-  --color-divider:         #ddd;
-  --color-gray-light:      #ccc;
-  --color-track:           #eef0f2;
+  --color-border:          #dcd2bd;
+  --color-divider:         #d3c8b1;
+  --color-gray-light:      #c3b79f;
+  --color-track:           #e6decc;
   --color-ring-track:      var(--color-divider);
-  --color-track-cool:      #dfe3e8;
+  --color-track-cool:      #dfd7c5;
   --color-neutral-fill: var(--color-text-muted);
 
   /* Зелёные (бренд) */
-  --color-primary:        #91c788;
-  --color-on-primary:     #2c5026;
+  --color-primary:        #8db36f;
+  --color-on-primary:     #1f3314;
   --color-green:          var(--color-primary);
-  --color-green-dark:     #3d7734;
+  --color-green-dark:     #45682f;
   --color-green-dark-2:   var(--color-green-dark);
-  --color-success:        #3f7f4b;
+  --color-success:        #4c7038;
   --color-success-2:      var(--color-success);
   --color-success-bright: var(--color-primary);
-  --color-green-light:    #c9dfc5;
-  --color-green-mist:     #e2e8e2;
-  --color-green-pale:     #eef6ec;
-  --color-primary-a15:    rgba(145, 199, 136, 0.15);
-  --color-green-a40:      rgba(123, 196, 127, 0.4);
+  --color-green-light:    #cfdcbd;
+  --color-green-mist:     #dfe5d0;
+  --color-green-pale:     #e4ebd4;
+  --color-primary-a15:    rgba(141, 179, 111, 0.2);
+  --color-green-a40:      rgba(141, 179, 111, 0.4);
 
   /* Фиолетовые (акцент) */
-  --color-accent:      #8b85d6;
-  --color-accent-dark: #6b64c4;
-  --color-accent-soft: #a3a0ca;
-  --color-on-accent:   #221e58;
+  --color-accent:      #cf8a5b;
+  --color-accent-dark: #94522a;
+  --color-accent-soft: #dcb595;
+  --color-on-accent:   #35190a;
 
   /* Синие (вода, инфо) */
-  --color-water:       #2d769c;
-  --color-blue:        #5aa6dc;
-  --color-info:        #4a90d9;
-  --color-blue-dark:   #337ab7;
-  --color-blue-bright: #6ebeff;
-  --color-water-light: #8bd3fb;
-  --color-blue-pale:   #bfdcf1;
-  --color-water-pale:  #d2ecf8;
-  --color-water-bg:    #eaf7fd;
-  --color-on-water:    #055987;
+  --color-water:       #2f6f78;
+  --color-blue:        #5e9ea6;
+  --color-info:        #4d8791;
+  --color-blue-dark:   #35707a;
+  --color-blue-bright: #8cc4c8;
+  --color-water-light: #9accd0;
+  --color-blue-pale:   #c9dfdf;
+  --color-water-pale:  #d6e8e6;
+  --color-water-bg:    #e6efeb;
+  --color-on-water:    #17474e;
 
   /* Коралловые / оранжевые */
-  --color-coral:         #ff7a5c;
-  --color-coral-light:   #ff8a70;
-  --color-coral-text:    #cf4520;
+  --color-coral:         #d9694a;
+  --color-coral-light:   #e0cdb2;
+  --color-coral-text:    #a8431f;
   --color-coral-text-2:  var(--color-coral-text);
-  --color-coral-soft:    #f3907b;
+  --color-coral-soft:    #dcc7aa;
   --color-coral-soft-2:  var(--color-coral-soft);
-  --color-coral-pale:    #f3b4a8;
-  --color-coral-track:   #ffe6e0;
-  --color-coral-bg:      #fff2f0;
-  --color-on-coral:      #5e1808;
-  --color-orange:        #f0a93a;
+  --color-coral-pale:    #e6c4ae;
+  --color-coral-track:   #f3dccf;
+  --color-coral-bg:      #f9eadf;
+  --color-on-coral:      #4a3520;
+  --color-orange:        #dfa03a;
   --color-orange-2:      var(--color-orange);
   --color-amber:         var(--color-orange);
-  --color-orange-light:  #f5b971;
-  --color-gold:          #f2b632;
-  --color-cream:         #fdecd9;
+  --color-orange-light:  #e8b96c;
+  --color-gold:          #d99e22;
+  --color-cream:         #f4e6cc;
   --color-cream-2:       var(--color-cream);
-  --color-cream-light:   #fbf3e7;
-  --color-cream-light-2: #f8f3eb;
-  --color-cream-light-3: rgb(250,250,250);
-  --color-sand:          #f5e1bf;
-  --color-sand-light:    #fbf2d8;
-  --color-beige:         #c9c5bd;
-  --color-orange-text:   #a3680c;
+  --color-cream-light:   #f1e9d8;
+  --color-cream-light-2: #f1ead9;
+  --color-cream-light-3: #f8f4ea;
+  --color-sand:          #ead9b8;
+  --color-sand-light:    #f3ead2;
+  --color-beige:         #b9ad97;
+  --color-orange-text:   #875510;
 
   /* Ошибки и предупреждения */
-  --color-danger:         #d92121;
-  --color-error:          #c0504d;
+  --color-danger:         #b3271e;
+  --color-error:          #a8412f;
   --color-error-2:        var(--color-error);
   --color-error-bright:   var(--color-error);
   --color-error-bright-2: var(--color-error);
-  --color-error-border:   #f0c9c8;
-  --color-error-bg:       #fff7f7;
+  --color-error-border:   #e6c3b5;
+  --color-error-bg:       #fbf0ea;
   --color-error-fill: var(--color-error); /* заливка кнопок «Удалить/Импорт» под белый текст */
-  --color-pink:           #f2537b;
+  --color-pink:           #c65d5d;
 
   /* Прозрачные: тени, оверлеи, подложки */
   --color-black-a04:   rgba(0, 0, 0, 0.04);
@@ -128,15 +129,15 @@
   --color-black-a25:   rgba(0, 0, 0, 0.25);
   --color-black-a35:   rgba(0, 0, 0, 0.35);
   --color-black-a40:   rgba(0, 0, 0, 0.4);
-  --color-overlay-a45: rgba(20, 20, 20, 0.45);
+  --color-overlay-a45: rgba(47, 42, 32, 0.5);
   --color-black-a65:   rgba(0, 0, 0, 0.65);
   --color-black-a85:   rgba(0, 0, 0, 0.85);
-  --color-gray-a85:    rgba(90, 90, 90, 0.85);
-  --color-white-a30:   rgba(254, 254, 254, 0.3);
-  --color-white-a50:   rgba(250, 250, 250, 0.5);
-  --color-smoke-a50:   rgba(245, 245, 245, 0.5);
-  --color-white-a70:   rgba(255, 255, 255, 0.7);
-  --color-white-a85:   rgba(255, 255, 255, 0.85);
+  --color-gray-a85:    rgba(98, 90, 72, 0.92);
+  --color-white-a30:   rgba(248, 244, 234, 0.3);
+  --color-white-a50:   rgba(248, 244, 234, 0.5);
+  --color-smoke-a50:   rgba(245, 240, 228, 0.5);
+  --color-white-a70:   rgba(248, 244, 234, 0.85);
+  --color-white-a85:   rgba(255, 253, 248, 0.85);
 
   /* Нижнее меню */
   --color-nav-bg:          var(--color-white-a70);
@@ -148,11 +149,12 @@
 
   /* Фильтры для иконок-картинок (<img>/<Image> со .svg): в светлой теме
      иконки показываются как нарисованы, в тёмной — перекрашиваются. */
-  --filter-icon:          none; /* стрелки, поиск, «назад» */
-  --filter-icon-muted:    none; /* неактивные иконки меню (#999) */
-  --filter-icon-danger:   none; /* корзина */
-  --filter-icon-tab:        brightness(0) saturate(100%) invert(44%) sepia(0%) saturate(0%) hue-rotate(178deg) brightness(94%) contrast(88%);
-  --filter-icon-tab-active: brightness(0) saturate(100%) invert(80%) sepia(13%) saturate(1632%) hue-rotate(74deg) brightness(93%) contrast(89%);
+  --filter-icon:          brightness(0) saturate(100%) invert(18%) sepia(8%) saturate(1660%) hue-rotate(4deg) brightness(130%) contrast(70%); /* стрелки, поиск, «назад» */
+  --filter-icon-muted:    brightness(0) saturate(100%) invert(59%) sepia(12%) saturate(632%) hue-rotate(3deg) brightness(61%) contrast(88%); /* неактивные иконки меню (#999) */
+  --filter-icon-danger:   brightness(0) saturate(100%) invert(59%) sepia(12%) saturate(632%) hue-rotate(3deg) brightness(61%) contrast(88%); /* корзина */
+  --filter-icon-tab:        brightness(0) saturate(100%) invert(18%) sepia(8%) saturate(1660%) hue-rotate(4deg) brightness(130%) contrast(70%);
+  --filter-icon-tab-active: brightness(0) saturate(100%) invert(21%) sepia(31%) saturate(2112%) hue-rotate(61deg) brightness(119%) contrast(63%);
+  --filter-icon-nav-active: brightness(0) saturate(100%) invert(21%) sepia(31%) saturate(2112%) hue-rotate(61deg) brightness(119%) contrast(63%);
 }
 
 /* ============================================================
@@ -161,100 +163,106 @@
    Переопределяются только токены со своим значением: ссылки вида
    var(--color-…) подтягиваются автоматически. Фирменные заливки
    (primary, accent, coral, water-light …) и --color-on-* не меняются.
-   Палитра нейтральная (графит): фон #121212, карточки #1e1e1e,
-   приподнятые элементы #2a2a2a.
+   Палитра: фон #101a14, карточки #18251d,
+   приподнятые элементы #213128.
    ============================================================ */
 
 html.dark {
   color-scheme: dark;
 
   /* Базовые */
-  --color-white: #172133;
-  --color-bg:    rgb(10,20,30);
-  --color-black: #f2f6fb;
+  --color-white: #18251d;
+  --color-bg:    #101a14;
+  --color-black: #f4efe2;
 
   /* Текст */
-  --color-text-strong:    #f2f6fb;
-  --color-text-dark:      #e7edf6;
-  --color-text-secondary: #d9e1ed;
-  --color-text:           #cbd5e3;
-  --color-text-soft:      #b1bdd0;
-  --color-text-muted:     #97a5bb;
+  --color-text-strong:    #f4efe2;
+  --color-text-dark:      #eae4d4;
+  --color-text-secondary: #dcd6c5;
+  --color-text:           #cfc9b8;
+  --color-text-soft:      #b6b29f;
+  --color-text-muted:     #a3a18e;
 
   /* Поверхности и границы */
-  --color-surface:       #1f2b3f;
-  --color-surface-alt:   #243146;
-  --color-surface-light: #1b2639;
-  --color-border-light:  #283650;
-  --color-border:        #33435f;
-  --color-divider:       #3c4d6b;
-  --color-gray-light:    #526484;
-  --color-track:         #283650;
-  --color-track-cool:    #304060;
-  --color-neutral-fill:  #4f5f7c;
+  --color-surface:       #213128;
+  --color-surface-alt:   #273930;
+  --color-surface-light: #1c2b22;
+  --color-border-light:  #2a3c32;
+  --color-border:        #384c41;
+  --color-divider:       #41564a;
+  --color-gray-light:    #5a7063;
+  --color-track:         #2a3c32;
+  --color-track-cool:    #32463b;
+  --color-neutral-fill:  #55695d;
 
   /* Зелёные */
-  --color-green-dark:  #a5d99b;
-  --color-success:     #8fd39a;
-  --color-green-light: #2f4d3f;
-  --color-green-mist:  #1f3431;
-  --color-green-pale:  #1c2f2c;
+  --color-green-dark:  #b3d496;
+  --color-success:     #a0cb86;
+  --color-green-light: #344d33;
+  --color-green-mist:  #263a2b;
+  --color-green-pale:  #22352a;
 
   /* Фиолетовые */
-  --color-accent-dark: #c2bdf9;
+  --color-accent-dark: #ecb68c;
 
   /* Синие */
-  --color-water:      #8fd0f0;
-  --color-blue-pale:  #24425e;
-  --color-water-pale: #1f415b;
-  --color-water-bg:   #16304a;
+  --color-water:      #9fd2d4;
+  --color-blue-pale:  #2a4a4c;
+  --color-water-pale: #28474a;
+  --color-water-bg:   #1c3639;
 
   /* Тёплые подложки → в тон синему фону */
-  --color-cream:       #1f2b3f;
-  --color-cream-light: #172133;
+  --color-cream:       #2b3529;
+  --color-cream-light: #1d2b22;
   --color-cream-light-2: var(--color-cream-light);
-  --color-cream-light-3: rgb(20,30,40);
-  --color-sand:        #243146;
-  --color-sand-light:  #1b2639;
-  --color-beige:       #8794aa;
+  --color-cream-light-3: #101a14;
+  --color-sand:        #333a29;
+  --color-sand-light:  #283224;
+  --color-beige:       #8f8a76;
 
   /* Коралловые / оранжевые */
-  --color-coral-text:  #ffa68f;
-  --color-coral-pale:  #553a45;
-  --color-coral-track: #38293a;
-  --color-coral-bg:    #2a2130;
-  --color-orange-text: #f5bf6e;
+  --color-coral-text:  #f0a385;
+  --color-coral-pale:  #5b3d30;
+  --color-coral-track: #3c2f25;
+  --color-coral-bg:    #2d2a20;
+  --color-orange-text: #edbd6c;
 
   /* Ошибки */
-  --color-danger:       #ff7070;
-  --color-error:        #f28b86;
-  --color-error-border: #5a3040;
-  --color-error-bg:     #2b1d2a;
-  --color-error-fill:   #b8433f;
+  --color-danger:       #f58d80;
+  --color-error:        #e8917f;
+  --color-error-border: #5e3a30;
+  --color-error-bg:     #2e231d;
+  --color-error-fill:   #a8412f;
 
   /* Прозрачные */
   --color-black-a10: rgba(255, 255, 255, 0.14);
   --color-black-a65: rgba(255, 255, 255, 0.78);
   --color-black-a85: rgba(255, 255, 255, 0.92);
-  --color-white-a30: rgba(14, 21, 34, 0.3);
-  --color-white-a50: rgba(14, 21, 34, 0.5);
-  --color-smoke-a50: rgba(23, 33, 51, 0.5);
-  --color-white-a70: rgba(14, 21, 34, 0.9);
-  --color-white-a85: rgba(14, 21, 34, 0.85);
+  --color-white-a30: rgba(16, 26, 20, 0.3);
+  --color-white-a50: rgba(16, 26, 20, 0.5);
+  --color-smoke-a50: rgba(24, 37, 29, 0.5);
+  --color-white-a70: rgba(16, 26, 20, 0.9);
+  --color-white-a85: rgba(16, 26, 20, 0.85);
 
   /* Нижнее меню */
-  --color-nav-bg:          rgb(10,20,30,0.7);
+  --color-nav-bg:          rgba(16, 26, 20, 0.78);
   --color-nav-inner:       transparent;
-  --color-nav-item:        #1f2b3f;
-  --color-nav-item-active: rgba(145, 199, 136, 0.18);
-  --color-nav-item-press:  #1f3431;
-  --color-nav-border:      #1f2b3f;
+  --color-nav-item:        #213128;
+  --color-nav-item-active: rgba(141, 179, 111, 0.2);
+  --color-nav-item-press:  #263a2b;
+  --color-nav-border:      #213128;
 
   /* Иконки */
-  --filter-icon:        brightness(0) invert(86%);
-  --filter-icon-muted:  brightness(0) invert(80%);
-  --filter-icon-danger: brightness(1.3);
-  --filter-icon-tab:    brightness(0) invert(70%);
+  --filter-icon:        brightness(0) saturate(100%) invert(88%) sepia(1%) saturate(3000%) hue-rotate(6deg) brightness(96%) contrast(82%);
+  --filter-icon-muted:  brightness(0) saturate(100%) invert(52%) sepia(19%) saturate(187%) hue-rotate(12deg) brightness(128%) contrast(102%);
+  --filter-icon-danger: brightness(0) saturate(100%) invert(52%) sepia(19%) saturate(187%) hue-rotate(12deg) brightness(128%) contrast(102%);
+  --filter-icon-tab:    brightness(0) saturate(100%) invert(52%) sepia(19%) saturate(187%) hue-rotate(12deg) brightness(128%) contrast(102%);
+  --color-coral-light: #5d4f3b;
+  --color-coral-soft: #5d4f3b;
+  --color-on-coral: #f6e9d3;
+  --color-gray-a85: rgba(85, 105, 93, 0.95);
+  --filter-icon-tab-active: brightness(0) saturate(100%) invert(68%) sepia(38%) saturate(272%) hue-rotate(49deg) brightness(113%) contrast(87%);
+  --filter-icon-nav-active: brightness(0) saturate(100%) invert(68%) sepia(38%) saturate(272%) hue-rotate(49deg) brightness(113%) contrast(87%);
 }
 
 :root {
