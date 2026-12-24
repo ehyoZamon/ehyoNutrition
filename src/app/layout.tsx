@@ -64,6 +64,9 @@ export const metadata: Metadata = {
   },
 };
 
+// Стиль приложения: "eco" — эко, "classic" — прежний. Оба лежат в globals.css.
+const APP_STYLE: "eco" | "classic" = "eco";
+
 const THEME_BOOT_SCRIPT =
   "try{var p=localStorage.getItem('app_theme');" +
   "if(p==='dark'||(p!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches))" +
@@ -85,7 +88,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" data-style={APP_STYLE} suppressHydrationWarning>
       <head>
         <meta name="color-scheme" content="light dark" />
         {/* Тема до первой отрисовки: без вспышки светлого фона. Логика та же,
@@ -117,4 +120,4 @@ export default function RootLayout({
       </body>
     </html>
   );
-}
+}

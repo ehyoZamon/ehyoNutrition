@@ -166,7 +166,7 @@
 }
 
 .close-btn {
-  background: var(--color-coral-light);
+  background: var(--color-close, var(--color-coral));
   color: var(--color-on-coral);
 }
 

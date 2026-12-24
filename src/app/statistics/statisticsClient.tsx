@@ -60,8 +60,8 @@ type Range = (typeof RANGES)[number];
 const MEAL_COLORS: Record<MealKey, string> = {
   breakfast: "var(--color-orange-light)",
   lunch: "var(--color-primary)",
-  dinner: "var(--color-blue)",
-  snacks: "var(--color-coral)",
+  dinner: "var(--color-meal-dinner, var(--color-accent))",
+  snacks: "var(--color-meal-snacks, var(--color-coral-light))",
   uncategorized: "var(--color-beige)",
 };
 
@@ -484,4 +484,4 @@ const StatisticsClient = () => {
   );
 };
 
-export default StatisticsClient;
+export default StatisticsClient;

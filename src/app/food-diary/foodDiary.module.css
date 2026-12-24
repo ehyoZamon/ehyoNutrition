@@ -88,7 +88,7 @@
   min-height: 48px;
   border: none;
   border-radius: 24px;
-  background: var(--color-coral-light);
+  background: var(--color-close, var(--color-coral));
   color: var(--color-on-coral);
   font-family: var(--font-family);
   font-weight: 600;
