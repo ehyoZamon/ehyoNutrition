@@ -21,6 +21,20 @@ export const INSTALLED_PACKS_COLUMNS = [
 const columnsSql = (columns: { column: string; value: string }[]) =>
   columns.map((c) => `${c.column} ${c.value}`).join(", ");
 
+// Комментарии держим здесь, а не внутри SQL. Android-плагин режет текст на команды
+// по «;» в конце строки ещё до того, как уберёт комментарии: комментарий с «;»
+// превращается в пустую команду, и база не открывается. Комментарий внутри
+// CREATE TABLE попадает в резервную копию как «колонка», и она не восстанавливается.
+//
+// weight_log — история веса: одна запись в день.
+// custom_foods — блюда, которые пользователь собрал сам (модуль Create Food);
+//   в diary.product_id такое блюдо хранится как -custom_foods.id.
+// installed_packs — реестр установленных пакетов продуктов (lib/catalog/packs.ts).
+//   Сами данные пакета — в базе каталога и в файле packs/<id>.json папки приложения;
+//   по реестру пакеты накатываются заново после обновления базы каталога и
+//   скачиваются повторно после восстановления копии на другом устройстве.
+//   title — JSON { en, ru, ... }; url — откуда скачан (NULL — импорт из файла);
+//   added_ids — JSON: id продуктов, которых не было в каталоге.
 const SCHEMA = `
   CREATE TABLE IF NOT EXISTS diary_dates (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -45,14 +59,11 @@ const SCHEMA = `
     amount_ml INTEGER NOT NULL DEFAULT 0
   );
 
-  -- История веса: одна запись в день
   CREATE TABLE IF NOT EXISTS weight_log (
     date TEXT PRIMARY KEY,
     kg REAL NOT NULL
   );
 
-  -- Блюда, которые пользователь собрал сам (модуль Create Food).
-  -- В diary.product_id такое блюдо хранится как -custom_foods.id.
   CREATE TABLE IF NOT EXISTS custom_foods (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL,
@@ -69,14 +80,6 @@ const SCHEMA = `
 
   CREATE INDEX IF NOT EXISTS idx_custom_food_ingredients_food ON custom_food_ingredients(food_id);
 
-  -- Установленные пакеты продуктов (lib/catalog/packs.ts). Сами данные пакета —
-  -- в базе каталога и в файле packs/<id>.json папки приложения; здесь — реестр,
-  -- по которому пакеты накатываются заново после обновления базы каталога и
-  -- скачиваются повторно после восстановления бэкапа на другом устройстве.
-  -- Внутри CREATE TABLE комментариев быть не должно: плагин переносит их в файл
-  -- резервной копии как «колонки», и такая копия не восстанавливается.
-  -- title — JSON { en, ru, ... }; url — откуда скачан (NULL — импорт из файла);
-  -- added_ids — JSON: id продуктов, которых не было в каталоге.
   CREATE TABLE IF NOT EXISTS installed_packs (${columnsSql(INSTALLED_PACKS_COLUMNS)});
 `;
 

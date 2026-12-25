@@ -9,7 +9,7 @@ import styles from "./DBProvider.module.css";
 
 // Если БД не открылась за это время — показываем ошибку вместо вечной загрузки.
 // С запасом: при первом запуске и после обновления база каталога копируется из assets.
-const DB_INIT_TIMEOUT_MS = 30000;
+const DB_INIT_TIMEOUT_MS = 60000;
 
 // Страховка: если по какой-то причине SplashGate так и не скрыл splash,
 // скрываем его сами, чтобы он не висел вечно
@@ -61,6 +61,8 @@ export default function DBProvider({ children }: { children: React.ReactNode }) 
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   // null до первого эффекта, чтобы не было hydration mismatch (страница предрендерена)
   const [lang, setLang] = useState<Lang | null>(null);
+  // Причина ошибки: по снимку экрана сразу видно, что сломалось
+  const [reason, setReason] = useState("");
 
   useEffect(() => {
     setLang(detectLang());
@@ -86,7 +88,9 @@ export default function DBProvider({ children }: { children: React.ReactNode }) 
       })
       .catch((err) => {
         console.error("Не удалось инициализировать БД:", err);
-        if (!cancelled) setStatus("error");
+        if (cancelled) return;
+        setReason(String((err as Error)?.message ?? err).slice(0, 200));
+        setStatus("error");
       });
 
     return () => {
@@ -126,6 +130,7 @@ export default function DBProvider({ children }: { children: React.ReactNode }) 
     return (
       <div className={styles["loader-container"]}>
         <p className={styles["error-text"]}>{t.error}</p>
+        {reason && <p className={styles["loader-text"]}>{reason}</p>}
         <button
           type="button"
           className={styles["retry-button"]}
