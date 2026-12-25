@@ -1,0 +1,4 @@
+GROQ_API_KEY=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
+NEXT_PUBLIC_PACKS_INDEX_URL=https://ehyozamon.github.io/nutridiary-packs/packs/index.json
+NEXT_PUBLIC_CHAT_URL=https://nutridiary-chat.ehyozamon.workers.dev/chat
+$env:CLOUDFLARE_API_TOKEN="cfut_Z5hmnFy8yTSWQhZUtYwsQHlMf6DAHywDEKfG4ltR1b7e0758"
