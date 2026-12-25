@@ -9,7 +9,6 @@ import { ru, enUS } from "date-fns/locale";
 import styles from "./statistics.module.css";
 import { useAddFood } from "@/components/food-diary/addFoodProvider";
 import StatsSummary, { SummaryItem } from "@/components/statistics/statsSummary";
-import dynamic from "next/dynamic";
 import type { MealSlice } from "@/components/statistics/mealsBreakdown";
 import moduleStyles from "@/components/statistics/statsModules.module.css";
 import TopProducts, { TopProductItem } from "@/components/statistics/topProducts";
@@ -34,25 +33,11 @@ import {
   summarize,
 } from "@/lib/statistics";
 
+import CaloriesChart from "@/components/statistics/caloriesChart";
+import MealsBreakdown from "@/components/statistics/mealsBreakdown";
+import WaterChart from "@/components/statistics/waterChart";
 import { getCatalogProductsByIds, type CatalogProduct } from "@/lib/productsIndex";
 import { useCatalogVersion } from "@/lib/catalog/catalogEvents";
-
-// Графики (recharts — самая тяжёлая библиотека в приложении) грузятся отдельным
-// чанком параллельно с данными статистики; пока код не пришёл — пустая карточка
-// той же высоты, чтобы страница не «прыгала».
-const ChartPlaceholder = () => <section className={moduleStyles["card"]} style={{ minHeight: 226 }} />;
-const CaloriesChart = dynamic(() => import("@/components/statistics/caloriesChart"), {
-  ssr: false,
-  loading: ChartPlaceholder,
-});
-const MealsBreakdown = dynamic(() => import("@/components/statistics/mealsBreakdown"), {
-  ssr: false,
-  loading: ChartPlaceholder,
-});
-const WaterChart = dynamic(() => import("@/components/statistics/waterChart"), {
-  ssr: false,
-  loading: ChartPlaceholder,
-});
 
 const RANGES = [7, 30] as const;
 type Range = (typeof RANGES)[number];
@@ -76,6 +61,18 @@ type LoadedStats = {
   topProducts: { id: number; kcal: number; grams: number; count: number }[];
 };
 
+// Последняя статистика за 7 дней: при возврате на вкладку она видна сразу,
+// а пересчёт обновляет её следом.
+type KeptStats = {
+  key: string;
+  stats: LoadedStats;
+  products: Map<number, CatalogProduct>;
+  profile: UserProfile | null;
+  micro: MicronutrientStats | null;
+  foodHints: Record<NutrientGroup, string[]>;
+};
+let keptStats: KeptStats | null = null;
+
 const StatisticsClient = () => {
   const t = useTranslations("Statistics");
   // Тот же namespace, что использует dailyValueModule (названия минералов и секций)
@@ -83,21 +80,23 @@ const StatisticsClient = () => {
   const locale = useLocale();
   const { diaryVersion } = useAddFood();
 
+  const keptKey = `${format(new Date(), "yyyy-MM-dd")}|${locale}`;
+  const [kept] = useState(() => (keptStats?.key === keptKey ? keptStats : null));
+
   const [range, setRange] = useState<Range>(7);
-  const [profile, setProfile] = useState<UserProfile | null>(null);
-  const [stats, setStats] = useState<LoadedStats | null>(null);
+  const [profile, setProfile] = useState<UserProfile | null>(kept?.profile ?? null);
+  const [stats, setStats] = useState<LoadedStats | null>(kept?.stats ?? null);
   const [loading, setLoading] = useState(true);
   const [profileLoaded, setProfileLoaded] = useState(false);
-  const [micro, setMicro] = useState<MicronutrientStats | null>(null);
-  const [foodHints, setFoodHints] = useState<Record<NutrientGroup, string[]>>({
-    vitamins: [],
-    minerals: [],
-  });
+  const [micro, setMicro] = useState<MicronutrientStats | null>(kept?.micro ?? null);
+  const [foodHints, setFoodHints] = useState<Record<NutrientGroup, string[]>>(
+    () => kept?.foodHints ?? { vitamins: [], minerals: [] }
+  );
 
   const dateLocale = locale === "ru" ? ru : enUS;
 
   // Продукты каталога, встречающиеся в записях периода (догружаются вместе со статистикой)
-  const [productMap, setProductMap] = useState<Map<number, CatalogProduct>>(() => new Map());
+  const [productMap, setProductMap] = useState<Map<number, CatalogProduct>>(() => kept?.products ?? new Map());
   // меняется после импорта/удаления пакета продуктов — статистика пересчитывается
   const catalogVersion = useCatalogVersion();
 
@@ -258,6 +257,11 @@ const StatisticsClient = () => {
       cancelled = true;
     };
   }, [micro, locale]);
+
+  useEffect(() => {
+    if (!stats || stats.days.length !== 7 || !profileLoaded) return;
+    keptStats = { key: keptKey, stats, products: productMap, profile, micro, foodHints };
+  }, [keptKey, stats, productMap, profile, profileLoaded, micro, foodHints]);
 
   // ---- Производные значения для модулей ----
   const waterGoalMl = useMemo(() => {
@@ -435,7 +439,6 @@ const StatisticsClient = () => {
 
               <CaloriesChart
                 title={t("caloriesTitle")}
-                seriesName={t("caloriesTitle")}
                 unit={t("kcalUnit")}
                 locale={locale}
                 data={stats.days}
@@ -463,7 +466,6 @@ const StatisticsClient = () => {
 
               <WaterChart
                 title={t("waterTitle")}
-                seriesName={t("waterTitle")}
                 unit={t("mlUnit")}
                 locale={locale}
                 data={stats.days}
@@ -484,4 +486,4 @@ const StatisticsClient = () => {
   );
 };
 
-export default StatisticsClient;
+export default StatisticsClient;

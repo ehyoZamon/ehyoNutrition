@@ -3,11 +3,24 @@ main = "src/index.js"
 compatibility_date = "2026-12-01"
 
 [vars]
-# Какой ИИ использовать: "groq" или "anthropic"
-PROVIDER = "groq"
-# Модель Groq (необязательно). Список моделей: https://console.groq.com/docs/models
-# GROQ_MODEL = "openai/gpt-oss-120b"
-
-# Ключи хранятся как секреты, не здесь:
-#   npx wrangler secret put GROQ_API_KEY
-#   npx wrangler secret put ANTHROPIC_API_KEY   (если переключитесь на Claude)
+# Какие модели отвечают, по порядку: "поставщик:модель, поставщик:модель".
+# Первая — основная. Если у неё кончился лимит или она сломалась, отвечает следующая.
+#
+# Сменить модель или платформу:
+#   1) поменяйте строку MODELS;
+#   2) если поставщик новый — добавьте его ключ: npx wrangler secret put <ИМЯ_КЛЮЧА>
+#   3) npx wrangler deploy
+#   4) node check-model.mjs https://<ваш-адрес>.workers.dev/chat
+# Приложение пересобирать не нужно.
+#
+# Поставщик     Ключ (secret)
+# groq          GROQ_API_KEY          https://console.groq.com/docs/models
+# openai        OPENAI_API_KEY
+# openrouter    OPENROUTER_API_KEY
+# gemini        GEMINI_API_KEY
+# mistral       MISTRAL_API_KEY
+# deepseek      DEEPSEEK_API_KEY
+# anthropic     ANTHROPIC_API_KEY
+# custom        CUSTOM_API_KEY        любой сервис в формате OpenAI, адрес — в CUSTOM_URL
+MODELS = "groq:openai/gpt-oss-120b, groq:openai/gpt-oss-20b"
+# CUSTOM_URL = "https://example.com/v1/chat/completions"

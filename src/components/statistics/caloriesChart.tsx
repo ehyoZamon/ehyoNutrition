@@ -1,21 +1,87 @@
 "use client";
 
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  ReferenceLine,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { useState } from "react";
 import type { DayStat } from "@/lib/statistics";
 import styles from "./statsModules.module.css";
 
+/** Круглый шаг шкалы, чтобы весь диапазон уместился в 4 деления: 562 -> 600. */
+function niceStep(max: number): number {
+  const raw = Math.max(max, 4) / 4;
+  const power = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].find((s) => s * power >= raw) ?? 10;
+  return step * power;
+}
+
+type DayBarsProps = {
+  title: string;
+  unit: string;
+  locale: string;
+  data: DayStat[];
+  value: (day: DayStat) => number;
+  color: (day: DayStat) => string;
+  /** Пунктирная линия: ориентир калорий, норма воды */
+  line: { value: number | null; label: string; color: string };
+  /** 0 — подписан каждый день, 2 — каждый третий */
+  tickInterval: number;
+};
+
+/**
+ * Столбики по дням — на обычной вёрстке, без библиотеки графиков: она была самым
+ * тяжёлым кодом приложения и заметно тормозила открытие статистики.
+ * Нажатие на столбик показывает точное значение.
+ */
+export function DayBars({ title, unit, locale, data, value, color, line, tickInterval }: DayBarsProps) {
+  const [picked, setPicked] = useState<string | null>(null);
+  const step = niceStep(Math.max(line.value ?? 0, ...data.map(value)));
+  const top = step * 4;
+  const percent = (v: number) => `${Math.min(100, (v / top) * 100)}%`;
+  const valueLabel = (day: DayStat) => `${value(day).toLocaleString(locale)} ${unit}`;
+
+  return (
+    <section className={styles["card"]}>
+      <h2 className={styles["card-title"]}>{title}</h2>
+      <div className={styles["bars"]}>
+        {[4, 3, 2, 1, 0].map((n) => (
+          <div key={n} className={styles["bars-grid"]} style={{ bottom: `${n * 25}%` }} aria-hidden="true">
+            <span>{(n * step).toLocaleString(locale)}</span>
+          </div>
+        ))}
+        <div className={styles["bars-days"]}>
+          {data.map((day, i) => (
+            <button
+              key={day.date}
+              type="button"
+              className={styles["bars-day"]}
+              aria-label={`${day.fullLabel}: ${valueLabel(day)}`}
+              onClick={() => setPicked((prev) => (prev === day.date ? null : day.date))}
+              onBlur={() => setPicked(null)}
+            >
+              <span className={styles["bars-bar"]} style={{ height: percent(value(day)), background: color(day) }} />
+              {i % (tickInterval + 1) === 0 && <span className={styles["bars-label"]}>{day.label}</span>}
+              {picked === day.date && (
+                <span
+                  className={styles["bars-tip"]}
+                  data-side={i < data.length / 3 ? "left" : i >= (data.length * 2) / 3 ? "right" : undefined}
+                >
+                  {day.fullLabel}
+                  <b>{valueLabel(day)}</b>
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+        {line.value != null && (
+          <div className={styles["bars-line"]} style={{ bottom: percent(line.value), color: line.color }}>
+            <span>{line.label}</span>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
 type Props = {
   title: string;
-  seriesName: string;
   unit: string;
   locale: string;
   data: DayStat[];
@@ -24,62 +90,17 @@ type Props = {
   tickInterval: number;
 };
 
-const CaloriesChart = ({
-  title,
-  seriesName,
-  unit,
-  locale,
-  data,
-  referenceKcal,
-  referenceLabel,
-  tickInterval,
-}: Props) => (
-  <section className={styles["card"]}>
-    <h2 className={styles["card-title"]}>{title}</h2>
-
-    {/* Explicit height: ResponsiveContainer collapses to 0 inside some WebViews otherwise */}
-    <ResponsiveContainer width="100%" height={200}>
-      <BarChart data={data} margin={{ top: 8, right: 4, left: 0, bottom: 0 }}>
-        <CartesianGrid vertical={false} stroke="var(--color-border-light)" />
-        <XAxis
-          dataKey="label"
-          tickLine={false}
-          axisLine={false}
-          interval={tickInterval}
-          tick={{ fontSize: 11, fill: "var(--color-text-muted)" }}
-        />
-        <YAxis
-          tickLine={false}
-          axisLine={false}
-          width={40}
-          tick={{ fontSize: 11, fill: "var(--color-text-muted)" }}
-          tickFormatter={(v: number) => v.toLocaleString(locale)}
-        />
-        <Tooltip
-          cursor={{ fill: "var(--color-black-a04)" }}
-          labelFormatter={(_label, payload) =>
-            payload && payload[0] ? String((payload[0].payload as DayStat).fullLabel) : ""
-          }
-          formatter={(value) => `${Number(value).toLocaleString(locale)} ${unit}`}
-        />
-        {referenceKcal != null && (
-          <ReferenceLine
-            y={referenceKcal}
-            stroke="var(--color-coral)"
-            strokeDasharray="4 4"
-            label={{ value: referenceLabel, position: "insideTopRight", fontSize: 10, fill: "var(--color-coral)" }}
-          />
-        )}
-        <Bar
-          dataKey="kcal"
-          name={seriesName}
-          fill="var(--color-primary)"
-          radius={[6, 6, 0, 0]}
-          maxBarSize={28}
-        />
-      </BarChart>
-    </ResponsiveContainer>
-  </section>
+const CaloriesChart = ({ title, unit, locale, data, referenceKcal, referenceLabel, tickInterval }: Props) => (
+  <DayBars
+    title={title}
+    unit={unit}
+    locale={locale}
+    data={data}
+    value={(day) => day.kcal}
+    color={() => "var(--color-primary)"}
+    line={{ value: referenceKcal, label: referenceLabel, color: "var(--color-coral-text)" }}
+    tickInterval={tickInterval}
+  />
 );
 
 export default CaloriesChart;

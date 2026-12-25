@@ -28,7 +28,7 @@ const CONTACT_EMAIL = "ehyozamon@gmail.com";
 const POLICY: Record<"en" | "ru", Policy> = {
   en: {
     effective: "Effective date: November 17, 2026",
-    updated: "Last updated: December 5, 2026",
+    updated: "Last updated: December 24, 2026",
     intro: [
       'NutriDiary ("the App", "we", "us") is a nutrition tracking app that helps you explore foods and nutrients, keep a food diary and track water intake. This Privacy Policy explains what information the App handles, how it is used, and what choices you have.',
       "By using the App, you agree to the practices described in this policy. If you do not agree, please do not use the App.",
@@ -36,6 +36,7 @@ const POLICY: Record<"en" | "ru", Policy> = {
     summaryTitle: "Summary",
     summary: [
       "Your personal and diary data is stored **locally on your device**. The App needs no account, and we do not run a server that stores your profile or diary.",
+      "The **AI assistant is optional**. Only if you allow diary access does it send a summary of your diary to an AI service, together with your question.",
       "We **do not sell** your data and we **do not show ads**.",
       "Anonymous usage analytics may be collected to improve the App.",
       "You can export or delete your data at any time.",
@@ -50,7 +51,7 @@ const POLICY: Record<"en" | "ru", Policy> = {
           { ul: ["Name (or nickname)", "Gender", "Date of birth", "Weight and height", "Preferred language"] },
           { p: "In the Food Diary you may add foods and products you eat, with dates and quantities, and water intake entries." },
           {
-            p: "This information is used to calculate your daily nutrient values, your daily water goal and your statistics. It is stored in a local database on your device (SQLite) and is **not transmitted to us**.",
+            p: "This information is used to calculate your daily nutrient values, your daily water goal and your statistics. It is stored in a local database on your device (SQLite) and is **not transmitted to us**, except for what you allow the AI assistant to use (section 1.5).",
           },
           { h3: "1.2 Notifications" },
           {
@@ -67,7 +68,20 @@ const POLICY: Record<"en" | "ru", Policy> = {
           {
             p: "In Settings → Food packs you can download additional food databases. To show the list of packs and download them, the App requests files from a public file hosting service (GitHub Pages). Like any website, the hosting provider receives your device's IP address and basic technical information about the request. No profile, diary or health data is sent. Downloaded packs are stored on your device.",
           },
-          { h3: "1.5 Information we do not collect" },
+          { h3: "1.5 AI assistant" },
+          {
+            p: "The assistant is off until you open the chat and choose how it works. When you send a message, the App sends the text of the conversation to our relay server (Cloudflare Workers), which passes it to an AI provider (currently Groq) and returns the answer.",
+          },
+          {
+            p: "If you **allow diary access**, the App also sends the data needed for the answer: foods, quantities, calories and nutrients from your diary and meal plan, water intake, your gender, age, weight and height, and what you asked the assistant to remember, which may include health information such as allergies. The App does not add your name, date of birth, contact details or any account identifier. Without your permission, only the text of the conversation is sent.",
+          },
+          {
+            p: "Our relay server does not store or log the content of messages. Like any server, it receives your IP address, which is used to limit the number of requests. Cloudflare and the AI provider process requests under their own terms. The chat history and the assistant's memory are stored only on your device; exported backups include the memory. You can clear the chat, delete anything from memory or turn diary access off at any time in the chat (Memory).",
+          },
+          {
+            p: "AI answers can be wrong. Do not send information you do not want to share, and do not rely on the assistant for allergies or medical decisions.",
+          },
+          { h3: "1.6 Information we do not collect" },
           {
             p: "We do not collect your precise location, contacts, photos, microphone or camera data, or payment information.",
           },
@@ -97,10 +111,11 @@ const POLICY: Record<"en" | "ru", Policy> = {
           {
             ul: [
               "**Service providers:** the analytics provider named in section 1.3, strictly to process anonymous usage events.",
+              "**AI assistant:** Cloudflare and the AI provider named in section 1.5, only to answer the messages you send.",
               "**Legal reasons:** if required by law or to protect rights and safety.",
             ],
           },
-          { p: "Your profile and diary data stay on your device unless you choose to export them yourself." },
+          { p: "Your profile and diary data stay on your device unless you export them yourself or allow the AI assistant to use them." },
         ],
       },
       {
@@ -140,6 +155,7 @@ const POLICY: Record<"en" | "ru", Policy> = {
               "Edit or delete your profile and diary entries in the App",
               "Export or import your data",
               "Grant or revoke the notification permission at any time",
+              "Allow or turn off the AI assistant's access to your diary, and delete its memory",
               "Contact us about information or deletion related to analytics data",
             ],
           },
@@ -183,7 +199,7 @@ const POLICY: Record<"en" | "ru", Policy> = {
 
   ru: {
     effective: "Дата вступления в силу: 17 ноября 2026 г.",
-    updated: "Последнее обновление: 5 декабря 2026 г.",
+    updated: "Последнее обновление: 24 декабря 2026 г.",
     intro: [
       "NutriDiary («Приложение», «мы») — приложение для учёта питания: оно помогает изучать продукты и нутриенты, вести дневник питания и отслеживать потребление воды. Эта Политика конфиденциальности объясняет, какие данные обрабатывает Приложение, как они используются и какой у вас есть выбор.",
       "Пользуясь Приложением, вы соглашаетесь с порядком, описанным в этой политике. Если вы не согласны, пожалуйста, не используйте Приложение.",
@@ -191,6 +207,7 @@ const POLICY: Record<"en" | "ru", Policy> = {
     summaryTitle: "Кратко",
     summary: [
       "Ваши личные данные и дневник хранятся **локально на вашем устройстве**. Аккаунт не нужен, и у нас нет сервера, на котором хранятся ваш профиль или дневник.",
+      "**ИИ-помощник необязателен**. Сводка дневника отправляется ИИ-сервису вместе с вашим вопросом, только если вы разрешили доступ к дневнику.",
       "Мы **не продаём** ваши данные и **не показываем рекламу**.",
       "Для улучшения Приложения может собираться анонимная статистика использования.",
       "Вы можете экспортировать или удалить свои данные в любой момент.",
@@ -205,7 +222,7 @@ const POLICY: Record<"en" | "ru", Policy> = {
           { ul: ["Имя (или псевдоним)", "Пол", "Дату рождения", "Вес и рост", "Язык интерфейса"] },
           { p: "В Дневнике питания вы можете добавлять съеденные продукты с датой и количеством, а также записи о выпитой воде." },
           {
-            p: "Эти данные используются для расчёта ваших дневных норм нутриентов, нормы воды и статистики. Они хранятся в локальной базе данных на вашем устройстве (SQLite) и **нам не передаются**.",
+            p: "Эти данные используются для расчёта ваших дневных норм нутриентов, нормы воды и статистики. Они хранятся в локальной базе данных на вашем устройстве (SQLite) и **нам не передаются**, кроме того, что вы разрешили использовать ИИ-помощнику (раздел 1.5).",
           },
           { h3: "1.2 Уведомления" },
           {
@@ -222,7 +239,20 @@ const POLICY: Record<"en" | "ru", Policy> = {
           {
             p: "В разделе «Настройки → Пакеты продуктов» можно скачать дополнительные базы продуктов. Чтобы показать список пакетов и скачать их, Приложение запрашивает файлы с публичного файлового хостинга (GitHub Pages). Как и любой сайт, хостинг получает IP-адрес вашего устройства и базовые технические сведения о запросе. Данные профиля, дневника и здоровья не передаются. Скачанные пакеты хранятся на вашем устройстве.",
           },
-          { h3: "1.5 Что мы не собираем" },
+          { h3: "1.5 ИИ-помощник" },
+          {
+            p: "Помощник не работает, пока вы не откроете чат и не выберете режим. Когда вы отправляете сообщение, Приложение передаёт текст переписки на наш промежуточный сервер (Cloudflare Workers), а он — поставщику ИИ (сейчас это Groq) и возвращает ответ.",
+          },
+          {
+            p: "Если вы **разрешили доступ к дневнику**, Приложение отправляет и данные, нужные для ответа: продукты, количество, калории и нутриенты из дневника и плана питания, выпитую воду, пол, возраст, вес и рост, а также то, что вы просили помощника запомнить, — это могут быть и сведения о здоровье, например аллергии. Имя, дату рождения, контакты и идентификаторы аккаунта Приложение не добавляет. Без разрешения отправляется только текст переписки.",
+          },
+          {
+            p: "Промежуточный сервер не хранит и не записывает содержимое сообщений. Как и любой сервер, он получает ваш IP-адрес: по нему ограничивается число запросов. Cloudflare и поставщик ИИ обрабатывают запросы по своим условиям. История чата и память помощника хранятся только на вашем устройстве; память входит в экспортируемую резервную копию. Очистить чат, удалить что-либо из памяти или отключить доступ к дневнику можно в любой момент в чате («Память»).",
+          },
+          {
+            p: "Ответы ИИ могут быть ошибочными. Не отправляйте того, чем не хотите делиться, и не полагайтесь на помощника в вопросах аллергии и лечения.",
+          },
+          { h3: "1.6 Что мы не собираем" },
           {
             p: "Мы не собираем ваше точное местоположение, контакты, фотографии, данные микрофона или камеры и платёжную информацию.",
           },
@@ -254,10 +284,11 @@ const POLICY: Record<"en" | "ru", Policy> = {
           {
             ul: [
               "**Поставщики услуг:** поставщик аналитики, указанный в разделе 1.3, — исключительно для обработки анонимных событий использования.",
+              "**ИИ-помощник:** Cloudflare и поставщик ИИ, указанные в разделе 1.5, — только чтобы ответить на ваши сообщения.",
               "**Требования закона:** если этого требует закон или это необходимо для защиты прав и безопасности.",
             ],
           },
-          { p: "Ваш профиль и дневник остаются на устройстве, если вы сами не решите их экспортировать." },
+          { p: "Ваш профиль и дневник остаются на устройстве, если вы сами не экспортируете их и не разрешите использовать их ИИ-помощнику." },
         ],
       },
       {
@@ -297,6 +328,7 @@ const POLICY: Record<"en" | "ru", Policy> = {
               "Изменять или удалять профиль и записи дневника в Приложении",
               "Экспортировать и импортировать свои данные",
               "В любой момент выдавать и отзывать разрешение на уведомления",
+              "Разрешить или отключить доступ ИИ-помощника к дневнику и удалить его память",
               "Обратиться к нам по вопросам о данных аналитики или их удалении",
             ],
           },

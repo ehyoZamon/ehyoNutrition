@@ -76,6 +76,7 @@ import {
   getWaterByDate,
   setWaterByDate,
 } from "@/lib/water";
+import { OPEN_DIARY_DATE_EVENT, takeRequestedDiaryDate } from "@/lib/reminderEvents";
 import { requestWaterReminderSync } from "@/lib/waterReminders";
 
 import { getCatalogProductsByIds } from "@/lib/productsIndex";
@@ -135,6 +136,19 @@ const MEAL_FALLBACK_LABELS: Record<MealFilter, string> = {
 };
 
 
+// Последнее состояние сегодняшнего дня. Возврат на вкладку «Дневник» сразу
+// показывает его, а свежие данные из базы подставляются следом — без пустого экрана.
+type KeptDay = {
+  key: string;
+  entryList: FoodEntry[];
+  dayProducts: Map<number, DiaryProduct>;
+  dailyValueData: ReturnType<typeof emptyDailyValueData>;
+  dayMarks: { consumed: Set<string>; planned: Set<string> };
+  profile: UserProfile | null;
+  waterMl: number;
+};
+let keptDay: KeptDay | null = null;
+
 const FoodDiaryClient = () => {
   const locale = useLocale();
   const t = useTranslations("FoodDiary");
@@ -164,16 +178,17 @@ const FoodDiaryClient = () => {
   const [selectedDate, setSelectedDate] = useState(() => today);
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
   const [selectedMeal, setSelectedMeal] = useState<MealFilter>("all");
-  const [entryList, setEntryList] = useState<FoodEntry[]>([]);
+  const keptKey = `${todayStr}|${locale}`;
+  const [kept] = useState(() => (keptDay?.key === keptKey ? keptDay : null));
+  const [entryList, setEntryList] = useState<FoodEntry[]>(kept?.entryList ?? []);
   // Какой день сейчас лежит в entryList: при быстром листании ленты дней ответы
   // базы могут прийти не по порядку, и чужой день показывать нельзя.
-  const [loadedDate, setLoadedDate] = useState<string | null>(null);
+  const [loadedDate, setLoadedDate] = useState<string | null>(kept ? todayStr : null);
   const requestedDate = useRef<string>("");
   // Отметки календаря: дни, где что-то съедено, и дни, где есть план
-  const [dayMarks, setDayMarks] = useState<{ consumed: Set<string>; planned: Set<string> }>(() => ({
-    consumed: new Set(),
-    planned: new Set(),
-  }));
+  const [dayMarks, setDayMarks] = useState<KeptDay["dayMarks"]>(
+    () => kept?.dayMarks ?? { consumed: new Set(), planned: new Set() }
+  );
 
   // Добавление продукта (AddFoodSheet + QuantitySheet) живёт в AddFoodProvider
   // и общее для всех страниц с нижним меню.
@@ -272,7 +287,7 @@ const dateFnsLocale = useMemo(() => (locale === "ru" ? ru : enUS), [locale]);
   // Продукты каталога — только те, что есть в записях выбранного дня: они
   // догружаются из справочной базы вместе с записями (loadEntriesForDate),
   // весь каталог в память не загружается.
-  const [dayProducts, setDayProducts] = useState<Map<number, DiaryProduct>>(() => new Map());
+  const [dayProducts, setDayProducts] = useState<Map<number, DiaryProduct>>(() => kept?.dayProducts ?? new Map());
   // меняется после импорта/удаления пакета продуктов — записи дня перечитываются
   const catalogVersion = useCatalogVersion();
 
@@ -284,12 +299,20 @@ const dateFnsLocale = useMemo(() => (locale === "ru" ? ru : enUS), [locale]);
 
   // Personal info (birth date + gender) needed to resolve which DRI
   // bracket applies — loaded once, from the same storage onboarding writes to.
-  const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [profile, setProfile] = useState<UserProfile | null>(kept?.profile ?? null);
+  // Нормы зависят от профиля: пока он не прочитан, ничего не считаем — иначе
+  // при запуске весь расчёт (сегодня + 30 дней графика) выполнялся бы дважды.
+  const [profileReady, setProfileReady] = useState(false);
   useEffect(() => {
     let cancelled = false;
-    getUserProfile().then((p) => {
-      if (!cancelled) setProfile(p);
-    });
+    getUserProfile()
+      .then((p) => {
+        if (!cancelled) setProfile(p);
+      })
+      .catch((e) => console.error("Не удалось прочитать профиль:", e))
+      .finally(() => {
+        if (!cancelled) setProfileReady(true);
+      });
     return () => {
       cancelled = true;
     };
@@ -298,9 +321,10 @@ const dateFnsLocale = useMemo(() => (locale === "ru" ? ru : enUS), [locale]);
   // computeDailyValueData is now async (it loads per-product nutrient files
   // and the user's personal DRI), so its result lives in state instead of a
   // synchronous useMemo.
-  const [dailyValueData, setDailyValueData] = useState(emptyDailyValueData());
+  const [dailyValueData, setDailyValueData] = useState(() => kept?.dailyValueData ?? emptyDailyValueData());
 
   useEffect(() => {
+    if (!profileReady) return;
     let cancelled = false;
 
     // Для будущего дня план и есть содержимое дня: показываем, что он даст, целиком
@@ -320,12 +344,12 @@ const dateFnsLocale = useMemo(() => (locale === "ru" ? ru : enUS), [locale]);
     return () => {
       cancelled = true;
     };
-  }, [entryList, productMap, profile, isFutureDay]);
+  }, [entryList, productMap, profile, profileReady, isFutureDay]);
 
   // ---- Вода ----
   // Норма считается из веса и пола в профиле; сам объём хранится по дням
   // в таблице water_log (см. lib/water.ts).
-  const [waterMl, setWaterMl] = useState(0);
+  const [waterMl, setWaterMl] = useState(kept?.waterMl ?? 0);
   const waterGoalMl = useMemo(() => calcWaterGoalMl(profile), [profile]);
 
   useEffect(() => {
@@ -338,7 +362,7 @@ const dateFnsLocale = useMemo(() => (locale === "ru" ? ru : enUS), [locale]);
     return () => {
       cancelled = true;
     };
-  }, [selectedDate]);
+  }, [selectedDate, diaryVersion]);
 
   const changeWater = async (deltaMl: number) => {
     if (!isToday(selectedDate)) return; // вода редактируется только за сегодня
@@ -447,19 +471,34 @@ const dateFnsLocale = useMemo(() => (locale === "ru" ? ru : enUS), [locale]);
   );
 
   // ---- Загрузка "покрашенных" дат для текущей сетки календаря ----
-  const loadDatesWithEntries = useCallback(async () => {
-    if (weeks.length === 0) return;
-    // Календарь показывает месяц, лента дней — месяц назад и две недели вперёд
+  // Календарь показывает месяц, лента дней — месяц назад и две недели вперёд.
+  // Строки, а не даты: при выборе другого дня диапазон обычно тот же, и лишнего
+  // запроса к базе нет.
+  const [marksFrom, marksTo] = useMemo(() => {
     const lastWeek = weeks[weeks.length - 1];
     const strip = stripRange(today, selectedDate);
     const keys = [weeks[0][0], lastWeek[lastWeek.length - 1], strip.from, strip.to]
       .map((d) => format(d, "yyyy-MM-dd"))
       .sort();
-    const from = keys[0];
-    const to = keys[keys.length - 1];
-
-    setDayMarks(await getDayMarksInRange(from, to));
+    return [keys[0], keys[keys.length - 1]];
   }, [weeks, today, selectedDate]);
+
+  const loadDatesWithEntries = useCallback(async () => {
+    setDayMarks(await getDayMarksInRange(marksFrom, marksTo));
+  }, [marksFrom, marksTo]);
+
+  useEffect(() => {
+    if (!profileReady || selectedStr !== todayStr || loadedDate !== todayStr) return;
+    keptDay = { key: keptKey, entryList, dayProducts, dailyValueData, dayMarks, profile, waterMl };
+  }, [keptKey, selectedStr, todayStr, loadedDate, entryList, dayProducts, dailyValueData, dayMarks, profile, profileReady, waterMl]);
+
+  // Растёт после каждого изменения дневника — по нему пересчитывается график над лентой
+  const [diaryRevision, setDiaryRevision] = useState(0);
+  const refreshDiary = async () => {
+    await loadEntriesForDate(selectedDate);
+    await loadDatesWithEntries();
+    setDiaryRevision((v) => v + 1);
+  };
 
   useEffect(() => {
     if (!customReady) return; // ждём свои блюда, чтобы их записи не показались как "Unknown product"
@@ -492,6 +531,18 @@ const dateFnsLocale = useMemo(() => (locale === "ru" ? ru : enUS), [locale]);
     setIsCalendarOpen(false);
   };
 
+  // «Посмотреть» в чате помощника: открыть день, о котором шла речь
+  useEffect(() => {
+    const openRequested = () => {
+      const date = takeRequestedDiaryDate();
+      if (date) handleSelectDate(new Date(`${date}T00:00:00`));
+    };
+    openRequested();
+    window.addEventListener(OPEN_DIARY_DATE_EVENT, openRequested);
+    return () => window.removeEventListener(OPEN_DIARY_DATE_EVENT, openRequested);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- handleSelectDate меняет только состояние
+  }, []);
+
   const goPrevMonth = () => setViewMonth((m) => subMonths(m, 1));
   const goNextMonth = () => setViewMonth((m) => addMonths(m, 1));
 
@@ -503,8 +554,7 @@ const dateFnsLocale = useMemo(() => (locale === "ru" ? ru : enUS), [locale]);
     try {
       await deleteDiaryEntry(id, dateStr);
       track(AnalyticsEvent.FoodRemoved, entryStatus ? { entry_status: entryStatus } : undefined);
-      await loadEntriesForDate(selectedDate);
-      await loadDatesWithEntries();
+      await refreshDiary();
     } catch (e) {
       console.error("Не удалось удалить запись:", e);
     }
@@ -527,9 +577,9 @@ const dateFnsLocale = useMemo(() => (locale === "ru" ? ru : enUS), [locale]);
     // Запись могла уйти на сегодня или в план выбранного будущего дня
     // (а через копирование плана — на любой день), поэтому перечитываем
     // выбранный день всегда — это один запрос.
-    loadEntriesForDate(selectedDate);
-    loadDatesWithEntries();
-  }, [diaryVersion, selectedDate, loadEntriesForDate, loadDatesWithEntries]);
+    void refreshDiary();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- только при изменении дневника
+  }, [diaryVersion]);
 
   // ---- Редактирование существующей записи ----
   const handleEntryClick = (entry: FoodEntry) => {
@@ -552,8 +602,7 @@ const dateFnsLocale = useMemo(() => (locale === "ru" ? ru : enUS), [locale]);
     try {
       await updateDiaryEntry(editingEntry.id, grams, dateStr);
       track(AnalyticsEvent.FoodEdited, { entry_status: editingEntry.status });
-      await loadEntriesForDate(selectedDate);
-      await loadDatesWithEntries();
+      await refreshDiary();
     } catch (e) {
       console.error("Не удалось обновить запись:", e);
     } finally {
@@ -607,8 +656,7 @@ const dateFnsLocale = useMemo(() => (locale === "ru" ? ru : enUS), [locale]);
       for (const entry of confirmed) await confirmPlannedEntry(entry.id, dateStr);
       setUndo(null); // снимок плана устарел: часть его уже съедена
       track(AnalyticsEvent.PlanConfirmed, { meal_type: confirmingPlanEntry.meal, count: confirmed.length });
-      await loadEntriesForDate(selectedDate);
-      await loadDatesWithEntries();
+      await refreshDiary();
     } catch (e) {
       console.error("Не удалось подтвердить план:", e);
     } finally {
@@ -938,6 +986,7 @@ const dateFnsLocale = useMemo(() => (locale === "ru" ? ru : enUS), [locale]);
             selected={selectedDate}
             marks={dayMarks}
             profile={profile}
+            version={profileReady ? `${diaryRevision}|${catalogVersion}|${customVersion}` : null}
             onSelect={handleSelectDate}
           />
 
@@ -1301,4 +1350,4 @@ const dateFnsLocale = useMemo(() => (locale === "ru" ? ru : enUS), [locale]);
   );
 };
 
-export default FoodDiaryClient;
+export default FoodDiaryClient;

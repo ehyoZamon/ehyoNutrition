@@ -3,10 +3,18 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale } from "next-intl";
+import { useIdlePreload } from "@/lib/idlePreload";
 import { prefetchProductSearch } from "@/lib/productsIndex";
 
 // Страницы нижней навигации, которые нужно прогреть в фоне
 const ROUTES = ["/food-diary", "/products", "/statistics", "/settings"];
+
+// Код, который понадобится по первому нажатию: окно «+» и чат. Загружается по
+// одному, когда экран свободен, — открываются сразу, а запуск их не ждёт.
+const LATER = [
+  () => import("@/components/food-diary/addFoodSheet"),
+  () => import("@/components/chat/ChatSheet"),
+];
 
 const START_DELAY_MS = 800; // не мешаем первому экрану
 const STEP_DELAY_MS = 250; // небольшая пауза между страницами
@@ -20,12 +28,18 @@ export default function PagePrefetcher() {
   const router = useRouter();
   const locale = useLocale();
 
+  useIdlePreload(LATER, 2500);
+
   // Заранее грузим первую страницу каталога в кэш модуля, чтобы страница /products
-  // открывалась сразу с данными, без спиннера внутри страницы
+  // открывалась сразу с данными, без спиннера внутри страницы. С задержкой: это
+  // список всего каталога, и раньше он вставал в очередь к базе перед дневником.
   useEffect(() => {
-    prefetchProductSearch(locale).catch((e) =>
-      console.error("Не удалось предзагрузить продукты:", e)
-    );
+    const timer = setTimeout(() => {
+      prefetchProductSearch(locale).catch((e) =>
+        console.error("Не удалось предзагрузить продукты:", e)
+      );
+    }, START_DELAY_MS);
+    return () => clearTimeout(timer);
   }, [locale]);
 
   useEffect(() => {

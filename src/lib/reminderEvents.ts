@@ -20,3 +20,19 @@ export function notifyDiaryChanged(): void {
   if (typeof window === "undefined") return;
   window.dispatchEvent(new Event(DIARY_CHANGED_EVENT));
 }
+
+// Открыть в дневнике нужный день (кнопка «Посмотреть» в чате). Дневник может
+// быть ещё не на экране, поэтому дата ждёт, пока он её заберёт.
+export const OPEN_DIARY_DATE_EVENT = "diary:open-date";
+let requestedDiaryDate: string | null = null;
+
+export function openDiaryDate(date: string): void {
+  requestedDiaryDate = date;
+  window.dispatchEvent(new Event(OPEN_DIARY_DATE_EVENT));
+}
+
+export function takeRequestedDiaryDate(): string | null {
+  const date = requestedDiaryDate;
+  requestedDiaryDate = null;
+  return date;
+}

@@ -207,6 +207,22 @@ export function parseAmountToMg(
   rangeSelect: RangeSelect = "average"
 ): number | null {
   if (raw === undefined || raw === null) return null;
+  // Месяц дневника — это десятки тысяч вызовов с одними и теми же строками
+  if (assumedDailyCalories !== ASSUMED_DAILY_CALORIES || rangeSelect !== "average") {
+    return parseAmount(raw, assumedDailyCalories, rangeSelect);
+  }
+  let mg = parsedAmounts.get(raw);
+  if (mg === undefined) {
+    mg = parseAmount(raw, assumedDailyCalories, rangeSelect);
+    if (parsedAmounts.size > 20_000) parsedAmounts.clear();
+    parsedAmounts.set(raw, mg);
+  }
+  return mg;
+}
+
+const parsedAmounts = new Map<string | number, number | null>();
+
+function parseAmount(raw: string | number, assumedDailyCalories: number, rangeSelect: RangeSelect): number | null {
 
   // Most amounts in vitaminDRI.json / productDetails are authored as
   // "<number> <unit>" strings, but some product files have this field as a

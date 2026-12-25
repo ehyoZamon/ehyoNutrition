@@ -3,6 +3,7 @@ import { Filesystem, Directory, Encoding } from "@capacitor/filesystem";
 import { Share } from "@capacitor/share";
 import { getUserProfile, saveUserProfile, UserProfile } from "@/lib/userProfile";
 
+import { loadMemory, saveMemory, type MemoryItem } from "@/lib/assistant/memory";
 import { initDB, getSqlite, closeDB, persistWeb } from "@/lib/db";
 import { notifyCustomFoodsChanged } from "@/lib/customFoods";
 
@@ -14,6 +15,8 @@ type BackupFile = {
   format: number;
   exportedAt: string;
   profile: UserProfile | null;
+  /** Что помнит ИИ-помощник; в старых файлах поля нет */
+  assistantMemory?: MemoryItem[];
   db: unknown; // JsonSQLite из @capacitor-community/sqlite
 };
 
@@ -39,6 +42,7 @@ async function buildBackup(): Promise<BackupFile> {
     format: BACKUP_FORMAT,
     exportedAt: new Date().toISOString(),
     profile: profile ?? null,
+    assistantMemory: await loadMemory(),
     db: dbJson,
   };
 }
@@ -105,6 +109,7 @@ export async function importBackup(file: File): Promise<void> {
   if (parsed.profile) {
     await saveUserProfile(parsed.profile);
   }
+  if (Array.isArray(parsed.assistantMemory)) await saveMemory(parsed.assistantMemory);
 
   // Блюда пользователя пришли из бэкапа — списки (AddFoodSheet, Products) перечитывают их.
   notifyCustomFoodsChanged();

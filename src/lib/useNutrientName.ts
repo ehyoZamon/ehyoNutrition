@@ -22,3 +22,6 @@ export function useNutrientName() {
     return t.has(key) ? t(key) : nutrient.name;
   };
 }
+
+/** «Клетчатка» → «клетчатка» для названия внутри фразы (буква витамина не меняется). */
+export const midSentence = (name: string): string => name.charAt(0).toLowerCase() + name.slice(1);

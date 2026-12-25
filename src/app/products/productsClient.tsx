@@ -36,7 +36,7 @@ import CustomFoodEditButton from "@/components/food-diary/customFoodEditButton";
 import { usePageTransition } from "@/components/pageTransition/PageTransition";
 
 /** Сколько продуктов дорисовываем за один раз при прокрутке. */
-const PAGE_SIZE = 100;
+const PAGE_SIZE = 40;
 
 // Подсказка «скачайте пакеты продуктов» под «Ничего не найдено» — только если
 // в сборке задан адрес пакетов (иначе ссылка вела бы на пустой экран).
@@ -65,7 +65,7 @@ function groupByCategory(hits: SearchHit[]): SearchHit[] {
   return Array.from(map.values()).flat();
 }
 
-// memo: при подгрузке следующих 100 перерисовываются только новые строки,
+// memo: при подгрузке следующей порции перерисовываются только новые строки,
 // а не весь список.
 const ProductRow = memo(function ProductRow({
   product,
@@ -253,13 +253,13 @@ const ProductsClient = () => {
     return () => clearTimeout(id);
   }, [deferredSearch, groupedHits, total]);
 
-  // Новый запрос / категория / язык -> снова первые 100 и прокрутка наверх
+  // Новый запрос / категория / язык -> снова первая порция и прокрутка наверх
   useEffect(() => {
     setVisibleCount(PAGE_SIZE);
     contentRef.current?.scrollTo({ top: 0 });
   }, [deferredSearch, activeChip, locale]);
 
-  // Lazy loading: когда маркер в конце списка подходит к экрану — показываем ещё 100
+  // Lazy loading: когда маркер в конце списка подходит к экрану — показываем следующую порцию
   useEffect(() => {
     const root = contentRef.current;
     const el = sentinelRef.current;
@@ -269,7 +269,7 @@ const ProductsClient = () => {
       ([entry]) => {
         if (entry.isIntersecting) setVisibleCount((c) => c + PAGE_SIZE);
       },
-      { root, rootMargin: "300px" }
+      { root, rootMargin: "1200px" }
     );
     io.observe(el);
     return () => io.disconnect();

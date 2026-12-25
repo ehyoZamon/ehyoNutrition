@@ -36,6 +36,10 @@ export const AnalyticsEvent = {
   PlanConfirmed: "plan_confirmed",
   PlanCopied: "plan_copied",
   PlanCleared: "plan_cleared",
+  // ИИ-помощник: только факты использования, без текста сообщений
+  AssistantMessage: "assistant_message",
+  AssistantAction: "assistant_action",
+  AssistantConsent: "assistant_consent",
   MealTabSelect: "meal_tab_select",
   CalendarOpen: "calendar_open",
   DiaryDateSelect: "diary_date_select",

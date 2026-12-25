@@ -38,6 +38,7 @@
     "benefit": "Benefit",
     "nothingFound": "Nothing found",
     "dri":{
+      "noData": "No recommended intake is listed for this nutrient",
       "units": {
         "mg": "mg",
         "mcg": "mcg",
@@ -49,7 +50,7 @@
       "title": "DRI (Dietary Reference Intakes)",
       "ages":{
         "infants0to6": "Infants (0-6 months)",
-        "infants7to12": "Infants (0-12 months)",
+        "infants7to12": "Infants (7-12 months)",
         "young1to3": "Young (1-3 years)",
         "preschool4to8": "Preschool (4-8 years)",
         "schoolAge9to13": "School-age (9-13 years)",
@@ -353,6 +354,7 @@
     "vitaminPrefix": "Vitamin"
   },
   "OnboardingInfo": {
+    "back": "Back",
     "nameQuestion": "What’s your name?",
     "namePlaceholder": "Enter your name",
     "next": "Next",

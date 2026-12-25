@@ -97,17 +97,22 @@ function chartSegments(days: string[], scores: Map<string, DayScore>, todayKey: 
   });
 }
 
+// Линия остаётся на месте при возврате в дневник, пока пересчитываются новые точки
+let keptScores: Map<string, DayScore> | null = null;
+
 export function DayStrip({
   today,
   selected,
   marks,
   profile,
+  version,
   onSelect,
 }: {
   today: Date;
   selected: Date;
   profile: UserProfile | null;
-  /** Обновляется после каждого изменения дневника — по нему пересчитывается и линия */
+  /** Меняется вместе с дневником — тогда линия пересчитывается; null — профиль ещё читается */
+  version: string | null;
   marks: { consumed: Set<string>; planned: Set<string> };
   onSelect: (date: Date) => void;
 }) {
@@ -130,13 +135,15 @@ export function DayStrip({
   }, [todayKey, selectedKey]);
 
   // null — ещё считается (место под график держим, чтобы дневник не прыгал)
-  const [scores, setScores] = useState<Map<string, DayScore> | null>(null);
+  const [scores, setScores] = useState<Map<string, DayScore> | null>(() => keptScores);
   const from = days[0];
   const to = days[days.length - 1];
   useEffect(() => {
+    if (version === null) return;
     let cancelled = false;
     computeDayScores(from, to, profile)
       .then((map) => {
+        keptScores = map;
         if (!cancelled) setScores(map);
       })
       .catch((e) => {
@@ -146,7 +153,7 @@ export function DayStrip({
     return () => {
       cancelled = true;
     };
-  }, [from, to, profile, marks]);
+  }, [from, to, profile, version]);
 
   const segments = useMemo(
     () => (scores ? chartSegments(days, scores, todayKey) : []),

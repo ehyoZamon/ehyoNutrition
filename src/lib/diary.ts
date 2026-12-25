@@ -247,3 +247,58 @@ export async function getDayMarksInRange(
   }
   return { consumed, planned };
 }
+
+
+// ---------------------------------------------------------------------------
+// Пакетные операции для ИИ-помощника (lib/assistant): записать съеденное,
+// удалить записи и вернуть их по «Отменить».
+// ---------------------------------------------------------------------------
+export type DiaryRowInput = Omit<DiaryEntryRow, "id">;
+
+/** Добавляет записи одной транзакцией и возвращает их id (в том же порядке). */
+export async function insertDiaryRows(rows: DiaryRowInput[]): Promise<number[]> {
+  const db = getDB();
+  if (!db) throw new Error("DB не инициализирована");
+  if (rows.length === 0) return [];
+
+  const res = await db.query(`SELECT COALESCE(MAX(id), 0) AS last FROM diary`);
+  const last = Number((res.values?.[0] as { last?: number } | undefined)?.last ?? 0);
+
+  await db.executeSet([
+    ...Array.from(new Set(rows.map((r) => r.date))).map((date) => ({
+      statement: `INSERT OR IGNORE INTO diary_dates (date) VALUES (?)`,
+      values: [date],
+    })),
+    ...rows.map((r) => ({
+      statement: `INSERT INTO diary (product_id, amount, date, meal, status, from_plan) VALUES (?, ?, ?, ?, ?, ?)`,
+      values: [r.product_id, r.amount, r.date, r.meal, r.status, r.from_plan],
+    })),
+  ]);
+
+  const added = await db.query(`SELECT id FROM diary WHERE id > ? ORDER BY id`, [last]);
+  await persistWeb();
+  requestMealReminderSync();
+  notifyDiaryChanged();
+  return ((added.values ?? []) as { id: number }[]).slice(0, rows.length).map((r) => r.id);
+}
+
+/** Удаляет записи по id и возвращает удалённые строки — чтобы их можно было вернуть. */
+export async function deleteDiaryRows(ids: number[]): Promise<DiaryEntryRow[]> {
+  const db = getDB();
+  if (!db) throw new Error("DB не инициализирована");
+  if (ids.length === 0) return [];
+
+  const marks = ids.map(() => "?").join(",");
+  const res = await db.query(`SELECT * FROM diary WHERE id IN (${marks})`, ids);
+  const rows = (res.values ?? []) as DiaryEntryRow[];
+  if (rows.length === 0) return [];
+
+  await db.executeSet([
+    { statement: `DELETE FROM diary WHERE id IN (${marks})`, values: ids },
+    { statement: `DELETE FROM diary_dates WHERE date NOT IN (SELECT DISTINCT date FROM diary)`, values: [] },
+  ]);
+  await persistWeb();
+  requestMealReminderSync();
+  notifyDiaryChanged();
+  return rows;
+}

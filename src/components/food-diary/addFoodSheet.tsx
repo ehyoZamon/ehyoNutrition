@@ -61,14 +61,14 @@ const CreateFoodIcon = () => (
 );
 
 /** Сколько продуктов дорисовываем за один раз при прокрутке. */
-const PAGE_SIZE = 100;
+const PAGE_SIZE = 40;
 
 // Подсказка «скачайте пакеты продуктов» под «Ничего не найдено» — только если
 // в сборке задан адрес пакетов (иначе ссылка вела бы на пустой экран).
 const PACKS_ENABLED = Boolean(process.env.NEXT_PUBLIC_PACKS_INDEX_URL);
 
 // ---------------------------------------------------------------------------
-// Строка списка (memo: при подгрузке следующих 100 уже показанные не перерисовываются)
+// Строка списка (memo: при подгрузке следующей порции уже показанные не перерисовываются)
 // ---------------------------------------------------------------------------
 const ProductRow = memo(function ProductRow({
   product,
@@ -203,7 +203,7 @@ const AddFoodSheet = ({
   const ready = hits !== null;
   const total = hits?.length ?? 0;
 
-  // Новый запрос -> снова первые 100 и прокрутка наверх
+  // Новый запрос -> снова первая порция и прокрутка наверх
   useEffect(() => {
     setVisibleCount(PAGE_SIZE);
     listRef.current?.scrollTo({ top: 0 });
@@ -216,7 +216,7 @@ const AddFoodSheet = ({
   // следующую порцию просим, только когда текущая уже дорисована
   const hasMore = visibleProducts.length === Math.min(visibleCount, total) && visibleCount < total;
 
-  // Lazy loading: когда маркер в конце списка подходит к экрану — показываем ещё 100
+  // Lazy loading: когда маркер в конце списка подходит к экрану — показываем следующую порцию
   useEffect(() => {
     const root = listRef.current;
     const el = sentinelRef.current;
@@ -226,7 +226,7 @@ const AddFoodSheet = ({
       ([entry]) => {
         if (entry.isIntersecting) setVisibleCount((c) => c + PAGE_SIZE);
       },
-      { root, rootMargin: "300px" }
+      { root, rootMargin: "1200px" }
     );
     io.observe(el);
     return () => io.disconnect();

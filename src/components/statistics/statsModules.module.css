@@ -65,7 +65,137 @@
   color: var(--color-coral-text);
 }
 
+/* ---- Столбики по дням (калории, вода) ---- */
+
+.bars {
+  position: relative;
+  height: 162px;
+  margin: 20px 4px 30px 44px;
+}
+
+.bars-grid {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px solid var(--color-border-light);
+}
+
+.bars-grid span {
+  position: absolute;
+  right: 100%;
+  margin-right: 8px;
+  transform: translateY(-50%);
+  font-family: var(--second-family);
+  font-size: 11px;
+  white-space: nowrap;
+  color: var(--color-text-muted);
+}
+
+.bars-days {
+  position: absolute;
+  inset: 0;
+  display: flex;
+}
+
+.bars-day {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.bars-day:focus-visible {
+  outline: 2px solid var(--color-accent-dark);
+  border-radius: 6px;
+}
+
+.bars-bar {
+  width: 76%;
+  max-width: 28px;
+  border-radius: 6px 6px 0 0;
+}
+
+.bars-label {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  margin-top: 8px;
+  transform: translateX(-50%);
+  font-family: var(--second-family);
+  font-size: 11px;
+  white-space: nowrap;
+  color: var(--color-text-muted);
+}
+
+.bars-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px dashed currentColor;
+  pointer-events: none;
+}
+
+.bars-line span {
+  position: absolute;
+  right: 0;
+  bottom: 3px;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--color-white);
+  font-family: var(--second-family);
+  font-size: 10px;
+}
+
+.bars-tip {
+  position: absolute;
+  z-index: 1;
+  top: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 8px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-white);
+  font-family: var(--second-family);
+  font-size: 12px;
+  line-height: 1.35;
+  white-space: nowrap;
+  color: var(--color-text);
+  pointer-events: none;
+}
+
+.bars-tip[data-side="left"] {
+  left: 0;
+  transform: none;
+}
+
+.bars-tip[data-side="right"] {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+
+.bars-tip b {
+  display: block;
+  color: var(--color-text-strong);
+}
+
 /* ---- Meals donut ---- */
+
+/* Первый сектор — от «трёх часов» против часовой стрелки */
+.donut {
+  display: block;
+  height: 100%;
+  margin: 0 auto;
+  transform: scaleY(-1);
+}
 
 .donut-wrap {
   position: relative;
