@@ -1,0 +1,27 @@
+{
+  "id": "20044",
+  "title": "Zharkoe (meat and potato stew)",
+  "image": "/products/meat.png",
+  "content": [
+    {
+      "title": "About the dish",
+      "content": "Beef braised with potatoes."
+    },
+    {
+      "title": "What it is calculated from",
+      "items": [
+        "beef (cooked weight) — 500 g",
+        "potato — 1000 g",
+        "carrot — 150 g",
+        "onion — 150 g",
+        "vegetable oil — 60 g",
+        "salt — 16 g",
+        "cooked yield — 1800 g"
+      ]
+    },
+    {
+      "title": "How accurate it is",
+      "content": "Calories and nutrients are calculated from a typical recipe using USDA food data, adjusted for vitamin losses in cooking. Your dish may differ, mostly because of the amount of oil and meat. If you cook it your own way, create your own food from ingredients."
+    }
+  ]
+}

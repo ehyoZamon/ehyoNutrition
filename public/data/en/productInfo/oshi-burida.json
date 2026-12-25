@@ -1,0 +1,30 @@
+{
+  "id": "20019",
+  "title": "Oshi burida",
+  "image": "/products/soups-broth-based.png",
+  "content": [
+    {
+      "title": "About the dish",
+      "content": "Soup with homemade noodles, legumes and sour milk."
+    },
+    {
+      "title": "What it is calculated from",
+      "items": [
+        "flour — 300 g",
+        "dry mung beans — 100 g",
+        "cooked chickpeas — 150 g",
+        "lamb (cooked weight) — 200 g",
+        "onion — 150 g",
+        "vegetable oil — 70 g",
+        "plain yogurt — 300 g",
+        "herbs — 50 g",
+        "salt — 25 g",
+        "cooked yield — 3500 g"
+      ]
+    },
+    {
+      "title": "How accurate it is",
+      "content": "Calories and nutrients are calculated from a typical recipe using USDA food data, adjusted for vitamin losses in cooking. Your dish may differ, mostly because of the amount of oil and meat. If you cook it your own way, create your own food from ingredients."
+    }
+  ]
+}

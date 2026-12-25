@@ -1,0 +1,26 @@
+{
+  "id": "20049",
+  "title": "Rice porridge with milk",
+  "image": "/products/grains-and-cereals.png",
+  "content": [
+    {
+      "title": "About the dish",
+      "content": "Milk rice porridge with sugar and butter."
+    },
+    {
+      "title": "What it is calculated from",
+      "items": [
+        "cooked rice — 400 g",
+        "milk — 700 g",
+        "sugar — 30 g",
+        "butter — 15 g",
+        "salt — 3 g",
+        "cooked yield — 1050 g"
+      ]
+    },
+    {
+      "title": "How accurate it is",
+      "content": "Calories and nutrients are calculated from a typical recipe using USDA food data, adjusted for vitamin losses in cooking. Your dish may differ, mostly because of the amount of oil and meat. If you cook it your own way, create your own food from ingredients."
+    }
+  ]
+}

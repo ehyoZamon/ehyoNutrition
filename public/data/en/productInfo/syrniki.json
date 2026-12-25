@@ -1,0 +1,26 @@
+{
+  "id": "20036",
+  "title": "Syrniki (cottage cheese pancakes)",
+  "image": "/products/eggs-and-dairy.png",
+  "content": [
+    {
+      "title": "About the dish",
+      "content": "Fried cottage cheese pancakes."
+    },
+    {
+      "title": "What it is calculated from",
+      "items": [
+        "cottage cheese — 500 g",
+        "egg — 55 g",
+        "flour — 80 g",
+        "sugar — 40 g",
+        "vegetable oil — 40 g",
+        "cooked yield — 620 g"
+      ]
+    },
+    {
+      "title": "How accurate it is",
+      "content": "Calories and nutrients are calculated from a typical recipe using USDA food data, adjusted for vitamin losses in cooking. Your dish may differ, mostly because of the amount of oil and meat. If you cook it your own way, create your own food from ingredients."
+    }
+  ]
+}

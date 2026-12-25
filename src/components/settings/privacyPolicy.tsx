@@ -28,7 +28,7 @@ const CONTACT_EMAIL = "ehyozamon@gmail.com";
 const POLICY: Record<"en" | "ru", Policy> = {
   en: {
     effective: "Effective date: November 17, 2026",
-    updated: "Last updated: December 24, 2026",
+    updated: "Last updated: December 25, 2026",
     intro: [
       'NutriDiary ("the App", "we", "us") is a nutrition tracking app that helps you explore foods and nutrients, keep a food diary and track water intake. This Privacy Policy explains what information the App handles, how it is used, and what choices you have.',
       "By using the App, you agree to the practices described in this policy. If you do not agree, please do not use the App.",
@@ -48,8 +48,8 @@ const POLICY: Record<"en" | "ru", Policy> = {
         blocks: [
           { h3: "1.1 Information you provide" },
           { p: "During onboarding and in Settings you may enter:" },
-          { ul: ["Name (or nickname)", "Gender", "Date of birth", "Weight and height", "Preferred language"] },
-          { p: "In the Food Diary you may add foods and products you eat, with dates and quantities, and water intake entries." },
+          { ul: ["Name (or nickname)", "Gender", "Date of birth", "Weight and height", "Activity level", "Pregnancy or breastfeeding (optional, to adjust daily norms)", "Preferred language"] },
+          { p: "In the Food Diary you may add foods and products you eat, with dates and quantities, and water intake entries. In Statistics you may keep a weight history and create a PDF report: the file is made on your device and goes only where you send it." },
           {
             p: "This information is used to calculate your daily nutrient values, your daily water goal and your statistics. It is stored in a local database on your device (SQLite) and is **not transmitted to us**, except for what you allow the AI assistant to use (section 1.5).",
           },
@@ -62,7 +62,7 @@ const POLICY: Record<"en" | "ru", Policy> = {
             p: "To understand which parts of the App are useful, we may collect anonymous usage events, such as which screens are opened, approximate time spent in the App, and which features are used (for example, adding a food or water entry).",
           },
           {
-            p: "This analytics data does not include your name, date of birth, weight, height or diary contents, and is not used to identify you. Analytics are provided by Google Firebase. You can turn analytics off at any time in Settings.",
+            p: "This analytics data does not include your name, date of birth, weight, height, pregnancy status or diary contents, and is not used to identify you. Analytics are provided by Google Firebase. You can turn analytics off at any time in Settings.",
           },
           { h3: "1.4 Downloadable food packs" },
           {
@@ -73,7 +73,7 @@ const POLICY: Record<"en" | "ru", Policy> = {
             p: "The assistant is off until you open the chat and choose how it works. When you send a message, the App sends the text of the conversation to our relay server (Cloudflare Workers), which passes it to an AI provider (currently Groq) and returns the answer.",
           },
           {
-            p: "If you **allow diary access**, the App also sends the data needed for the answer: foods, quantities, calories and nutrients from your diary and meal plan, water intake, your gender, age, weight and height, and what you asked the assistant to remember, which may include health information such as allergies. The App does not add your name, date of birth, contact details or any account identifier. Without your permission, only the text of the conversation is sent.",
+            p: "If you **allow diary access**, the App also sends the data needed for the answer: foods, quantities, calories and nutrients from your diary and meal plan, water intake, your gender, age, height, weight and weight history, activity level, pregnancy or breastfeeding if you entered it, and what you asked the assistant to remember, which may include health information such as allergies. The App does not add your name, date of birth, contact details or any account identifier. Without your permission, only the text of the conversation is sent.",
           },
           {
             p: "Our relay server does not store or log the content of messages. Like any server, it receives your IP address, which is used to limit the number of requests. Cloudflare and the AI provider process requests under their own terms. The chat history and the assistant's memory are stored only on your device; exported backups include the memory. You can clear the chat, delete anything from memory or turn diary access off at any time in the chat (Memory).",
@@ -199,7 +199,7 @@ const POLICY: Record<"en" | "ru", Policy> = {
 
   ru: {
     effective: "Дата вступления в силу: 17 ноября 2026 г.",
-    updated: "Последнее обновление: 24 декабря 2026 г.",
+    updated: "Последнее обновление: 25 декабря 2026 г.",
     intro: [
       "NutriDiary («Приложение», «мы») — приложение для учёта питания: оно помогает изучать продукты и нутриенты, вести дневник питания и отслеживать потребление воды. Эта Политика конфиденциальности объясняет, какие данные обрабатывает Приложение, как они используются и какой у вас есть выбор.",
       "Пользуясь Приложением, вы соглашаетесь с порядком, описанным в этой политике. Если вы не согласны, пожалуйста, не используйте Приложение.",
@@ -219,8 +219,8 @@ const POLICY: Record<"en" | "ru", Policy> = {
         blocks: [
           { h3: "1.1 Данные, которые вы вводите" },
           { p: "При первом запуске и в Настройках вы можете указать:" },
-          { ul: ["Имя (или псевдоним)", "Пол", "Дату рождения", "Вес и рост", "Язык интерфейса"] },
-          { p: "В Дневнике питания вы можете добавлять съеденные продукты с датой и количеством, а также записи о выпитой воде." },
+          { ul: ["Имя (или псевдоним)", "Пол", "Дату рождения", "Вес и рост", "Уровень активности", "Беременность или кормление грудью (по желанию, чтобы уточнить нормы)", "Язык интерфейса"] },
+          { p: "В Дневнике питания вы можете добавлять съеденные продукты с датой и количеством, а также записи о выпитой воде. В Статистике можно вести историю веса и сделать отчёт в PDF: файл создаётся на устройстве и уходит только туда, куда вы его отправите." },
           {
             p: "Эти данные используются для расчёта ваших дневных норм нутриентов, нормы воды и статистики. Они хранятся в локальной базе данных на вашем устройстве (SQLite) и **нам не передаются**, кроме того, что вы разрешили использовать ИИ-помощнику (раздел 1.5).",
           },
@@ -233,7 +233,7 @@ const POLICY: Record<"en" | "ru", Policy> = {
             p: "Чтобы понимать, какие части Приложения полезны, мы можем собирать анонимные события использования: какие экраны открываются, примерное время в Приложении и какие функции используются (например, добавление продукта или записи о воде).",
           },
           {
-            p: "Эти данные не включают ваше имя, дату рождения, вес, рост или содержимое дневника и не используются для вашей идентификации. Статистику обрабатывает Google Firebase. Её можно отключить в любой момент в Настройках.",
+            p: "Эти данные не включают ваше имя, дату рождения, вес, рост, сведения о беременности или содержимое дневника и не используются для вашей идентификации. Статистику обрабатывает Google Firebase. Её можно отключить в любой момент в Настройках.",
           },
           { h3: "1.4 Скачиваемые пакеты продуктов" },
           {
@@ -244,7 +244,7 @@ const POLICY: Record<"en" | "ru", Policy> = {
             p: "Помощник не работает, пока вы не откроете чат и не выберете режим. Когда вы отправляете сообщение, Приложение передаёт текст переписки на наш промежуточный сервер (Cloudflare Workers), а он — поставщику ИИ (сейчас это Groq) и возвращает ответ.",
           },
           {
-            p: "Если вы **разрешили доступ к дневнику**, Приложение отправляет и данные, нужные для ответа: продукты, количество, калории и нутриенты из дневника и плана питания, выпитую воду, пол, возраст, вес и рост, а также то, что вы просили помощника запомнить, — это могут быть и сведения о здоровье, например аллергии. Имя, дату рождения, контакты и идентификаторы аккаунта Приложение не добавляет. Без разрешения отправляется только текст переписки.",
+            p: "Если вы **разрешили доступ к дневнику**, Приложение отправляет и данные, нужные для ответа: продукты, количество, калории и нутриенты из дневника и плана питания, выпитую воду, пол, возраст, рост, вес и его историю, уровень активности, беременность или кормление, если вы их указали, а также то, что вы просили помощника запомнить, — это могут быть и сведения о здоровье, например аллергии. Имя, дату рождения, контакты и идентификаторы аккаунта Приложение не добавляет. Без разрешения отправляется только текст переписки.",
           },
           {
             p: "Промежуточный сервер не хранит и не записывает содержимое сообщений. Как и любой сервер, он получает ваш IP-адрес: по нему ограничивается число запросов. Cloudflare и поставщик ИИ обрабатывают запросы по своим условиям. История чата и память помощника хранятся только на вашем устройстве; память входит в экспортируемую резервную копию. Очистить чат, удалить что-либо из памяти или отключить доступ к дневнику можно в любой момент в чате («Память»).",

@@ -1,0 +1,29 @@
+{
+  "id": "20053",
+  "title": "Olivier salad",
+  "image": "/products/vegetables.png",
+  "content": [
+    {
+      "title": "About the dish",
+      "content": "Potatoes, eggs, sausage and peas with mayonnaise."
+    },
+    {
+      "title": "What it is calculated from",
+      "items": [
+        "potato — 400 g",
+        "carrot — 150 g",
+        "cucumbers — 150 g",
+        "egg — 220 g",
+        "bologna sausage — 300 g",
+        "green peas — 200 g",
+        "mayonnaise — 180 g",
+        "salt — 12 g",
+        "cooked yield — 1600 g"
+      ]
+    },
+    {
+      "title": "How accurate it is",
+      "content": "Calories and nutrients are calculated from a typical recipe using USDA food data, adjusted for vitamin losses in cooking. Your dish may differ, mostly because of the amount of oil and meat. If you cook it your own way, create your own food from ingredients."
+    }
+  ]
+}

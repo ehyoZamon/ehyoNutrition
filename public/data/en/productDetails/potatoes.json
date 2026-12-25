@@ -1,6 +1,6 @@
 {
   "slug": "potatoes-raw-skin",
-  "name": "Potatoes, raw, skin",
+  "name": "Potatoes, boiled",
   "category": "Vegetables and Vegetable Products",
   "macroTitle": "Macro Nutrients (per 100g)",
   "macroNutrients": [
@@ -8,19 +8,19 @@
       "id": "calories",
       "name": "Calories",
       "slug": "",
-      "amount": "58 kcal"
+      "amount": "93 kcal"
     },
     {
       "id": "protein",
       "name": "Protein",
       "slug": "protein",
-      "amount": "2.57 g"
+      "amount": "1.95 g"
     },
     {
       "id": "carbohydrates",
       "name": "Carbohydrates",
       "slug": "carbohydrates",
-      "amount": "12.4 g"
+      "amount": "21.5 g"
     },
     {
       "id": "fats",
@@ -32,141 +32,184 @@
       "id": "fiber",
       "name": "Fiber",
       "slug": "fiber",
-      "amount": "2.5 g"
+      "amount": "1.5 g"
     }
   ],
   "microNutrients": [
     {
-      "id": "1",
+      "id": "vitamin-c",
       "name": "Vitamin C",
       "slug": "vitamin-c",
-      "amount": "11.4 mg"
+      "amount": "12.7 mg"
     },
     {
-      "id": "2",
+      "id": "vitamin-d",
       "name": "Vitamin D",
       "slug": "vitamin-d",
       "amount": "0 mcg"
     },
     {
-      "id": "6",
-      "name": "Vitamin B1",
-      "slug": "vitamin-b1",
-      "amount": "0.02 mg"
+      "id": "vitamin-a",
+      "name": "Vitamin A",
+      "slug": "vitamin-a",
+      "amount": "0 mcg RAE"
     },
     {
-      "id": "7",
-      "name": "Vitamin B2",
-      "slug": "vitamin-b2",
+      "id": "vitamin-e",
+      "name": "Vitamin E",
+      "slug": "vitamin-e",
       "amount": "0.04 mg"
     },
     {
-      "id": "8",
-      "name": "Vitamin B3",
-      "slug": "vitamin-b3",
-      "amount": "1.03 mg"
+      "id": "vitamin-k",
+      "name": "Vitamin K",
+      "slug": "vitamin-k",
+      "amount": "0.3 mcg"
     },
     {
-      "id": "9",
-      "name": "Vitamin B5",
-      "slug": "vitamin-b5",
+      "id": "vitamin-b1",
+      "name": "Vitamin B1",
+      "slug": "vitamin-b1",
+      "amount": "0.105 mg"
+    },
+    {
+      "id": "vitamin-b2",
+      "name": "Vitamin B2",
+      "slug": "vitamin-b2",
+      "amount": "0.021 mg"
+    },
+    {
+      "id": "vitamin-b3",
+      "name": "Vitamin B3",
+      "slug": "vitamin-b3",
+      "amount": "1.39 mg"
+    },
+    {
+      "id": "vitamin-b6",
+      "name": "Vitamin B6",
+      "slug": "vitamin-b6",
       "amount": "0.3 mg"
     },
     {
-      "id": "10",
-      "name": "Vitamin B6",
-      "slug": "vitamin-b6",
-      "amount": "0.24 mg"
-    },
-    {
-      "id": "12",
+      "id": "vitamin-b9",
       "name": "Vitamin B9",
       "slug": "vitamin-b9",
-      "amount": "17 mcg DFE"
+      "amount": "9 mcg DFE"
     },
     {
-      "id": "28",
+      "id": "vitamin-b12",
+      "name": "Vitamin B12",
+      "slug": "vitamin-b12",
+      "amount": "0 mcg"
+    },
+    {
+      "id": "alpha-linolenic-acid",
+      "name": "Alpha-Linolenic Acid",
+      "slug": "alpha-linolenic-acid",
+      "amount": "0.01 g"
+    },
+    {
+      "id": "epa-dha",
+      "name": "EPA & DHA",
+      "slug": "epa-dha",
+      "amount": "0 g"
+    },
+    {
+      "id": "calcium",
       "name": "Calcium",
       "slug": "calcium",
-      "amount": "30 mg"
+      "amount": "5 mg"
     },
     {
-      "id": "29",
+      "id": "phosphorus",
       "name": "Phosphorus",
       "slug": "phosphorus",
-      "amount": "38 mg"
+      "amount": "50 mg"
     },
     {
-      "id": "30",
+      "id": "magnesium",
       "name": "Magnesium",
       "slug": "magnesium",
-      "amount": "23 mg"
+      "amount": "25 mg"
     },
     {
-      "id": "31",
+      "id": "sodium",
       "name": "Sodium",
       "slug": "sodium",
-      "amount": "10 mg"
+      "amount": "159 mg"
     },
     {
-      "id": "32",
+      "id": "potassium",
       "name": "Potassium",
       "slug": "potassium",
-      "amount": "413 mg"
+      "amount": "389 mg"
     },
     {
-      "id": "35",
+      "id": "iron",
       "name": "Iron",
       "slug": "iron",
-      "amount": "3.24 mg"
-    },
-    {
-      "id": "36",
-      "name": "Zinc",
-      "slug": "zinc",
       "amount": "0.35 mg"
     },
     {
-      "id": "37",
+      "id": "zinc",
+      "name": "Zinc",
+      "slug": "zinc",
+      "amount": "0.29 mg"
+    },
+    {
+      "id": "copper",
       "name": "Copper",
       "slug": "copper",
-      "amount": "0.42 mg"
+      "amount": "0.214 mg"
     },
     {
-      "id": "38",
-      "name": "Manganese",
-      "slug": "manganese",
-      "amount": "0.6 mg"
-    },
-    {
-      "id": "40",
+      "id": "selenium",
       "name": "Selenium",
       "slug": "selenium",
       "amount": "0.3 mcg"
     },
     {
-      "id": "44",
-      "name": "Fiber",
-      "slug": "fiber",
-      "amount": "2.5 g"
+      "id": "lutein",
+      "name": "Lutein",
+      "slug": "lutein",
+      "amount": "0 mcg"
     },
     {
-      "id": "66",
+      "id": "beta-carotene",
+      "name": "Beta-carotene",
+      "slug": "beta-carotene",
+      "amount": "0 mcg"
+    },
+    {
+      "id": "lycopene",
+      "name": "Lycopene",
+      "slug": "lycopene",
+      "amount": "0 mcg"
+    },
+    {
+      "id": "choline",
+      "name": "Choline",
+      "slug": "choline",
+      "amount": "14.4 mg"
+    },
+    {
+      "id": "omega-6",
       "name": "Omega-6 fatty acids",
-      "slug": "omega-6-fatty-acids",
-      "amount": "0.03 g"
+      "slug": "omega-6",
+      "amount": "0.032 g"
     },
     {
-      "id": "67",
+      "id": "omega-9",
       "name": "Omega-9 fatty acids",
-      "slug": "omega-9-fatty-acids",
-      "amount": "0 g"
-    },
+      "slug": "omega-9",
+      "amount": "0.001 g"
+    }
+  ],
+  "servings": [
     {
-      "id": "26",
-      "name": "Alpha-Linolenic Acid",
-      "slug": "alpha-linolenic-acid",
-      "amount": "0.01 g"
+      "ru": "1 шт.",
+      "en": "1 piece",
+      "g": 120
     }
   ]
 }

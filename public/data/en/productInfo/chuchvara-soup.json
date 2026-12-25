@@ -1,0 +1,28 @@
+{
+  "id": "20017",
+  "title": "Chuchvara (small dumpling soup)",
+  "image": "/products/soups-broth-based.png",
+  "content": [
+    {
+      "title": "About the dish",
+      "content": "Small meat dumplings in broth."
+    },
+    {
+      "title": "What it is calculated from",
+      "items": [
+        "flour — 400 g",
+        "egg — 55 g",
+        "minced beef — 400 g",
+        "onion — 300 g",
+        "tomatoes — 100 g",
+        "vegetable oil — 40 g",
+        "salt — 22 g",
+        "cooked yield — 3000 g"
+      ]
+    },
+    {
+      "title": "How accurate it is",
+      "content": "Calories and nutrients are calculated from a typical recipe using USDA food data, adjusted for vitamin losses in cooking. Your dish may differ, mostly because of the amount of oil and meat. If you cook it your own way, create your own food from ingredients."
+    }
+  ]
+}

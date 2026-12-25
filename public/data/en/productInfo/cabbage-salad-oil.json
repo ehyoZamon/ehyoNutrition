@@ -1,0 +1,26 @@
+{
+  "id": "20056",
+  "title": "Fresh cabbage salad with oil",
+  "image": "/products/vegetables.png",
+  "content": [
+    {
+      "title": "About the dish",
+      "content": "Cabbage with carrot and vegetable oil."
+    },
+    {
+      "title": "What it is calculated from",
+      "items": [
+        "cabbage — 500 g",
+        "carrot — 80 g",
+        "vegetable oil — 30 g",
+        "sugar — 5 g",
+        "salt — 5 g",
+        "cooked yield — 620 g"
+      ]
+    },
+    {
+      "title": "How accurate it is",
+      "content": "Calories and nutrients are calculated from a typical recipe using USDA food data, adjusted for vitamin losses in cooking. Your dish may differ, mostly because of the amount of oil and meat. If you cook it your own way, create your own food from ingredients."
+    }
+  ]
+}

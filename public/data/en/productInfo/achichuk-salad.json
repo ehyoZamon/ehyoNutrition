@@ -1,0 +1,24 @@
+{
+  "id": "20023",
+  "title": "Achichuk salad",
+  "image": "/products/vegetables.png",
+  "content": [
+    {
+      "title": "About the dish",
+      "content": "Tomatoes with thinly sliced onion, usually served with plov."
+    },
+    {
+      "title": "What it is calculated from",
+      "items": [
+        "tomatoes — 600 g",
+        "onion — 150 g",
+        "salt — 5 g",
+        "cooked yield — 755 g"
+      ]
+    },
+    {
+      "title": "How accurate it is",
+      "content": "Calories and nutrients are calculated from a typical recipe using USDA food data, adjusted for vitamin losses in cooking. Your dish may differ, mostly because of the amount of oil and meat. If you cook it your own way, create your own food from ingredients."
+    }
+  ]
+}

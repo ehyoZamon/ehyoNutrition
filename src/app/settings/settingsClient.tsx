@@ -6,7 +6,11 @@ import styles from "./settings.module.css";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 
 import {
+  ACTIVITIES,
+  Activity,
   Gender,
+  LIFE_STAGES,
+  LifeStage,
   UserProfile,
   getUserProfile,
   isValidHeight,
@@ -15,6 +19,8 @@ import {
   sanitizeWeightInput,
   saveUserProfile,
 } from "@/lib/userProfile";
+import { format } from "date-fns";
+import { saveWeight } from "@/lib/weightLog";
 import { BackupError, exportBackup, importBackup } from "@/lib/backup";
 import ProductPacksSettings from "@/components/settings/productPacksSettings";
 import PrivacyPolicy from "@/components/settings/privacyPolicy";
@@ -167,6 +173,8 @@ const SettingsClient = () => {
     birth: `${uid}-birth`,
     weight: `${uid}-weight`,
     height: `${uid}-height`,
+    activity: `${uid}-activity`,
+    stage: `${uid}-stage`,
     dialog: `${uid}-dialog`,
   };
 
@@ -279,6 +287,7 @@ const SettingsClient = () => {
     setSaveState("saving");
     try {
       await saveUserProfile(next);
+      if (patch.weightKg !== undefined) await saveWeight(format(new Date(), "yyyy-MM-dd"), patch.weightKg);
       // Вес и пол меняют норму воды — обновляем расписание напоминаний
       requestWaterReminderSync();
       setSaveState("saved");
@@ -637,6 +646,43 @@ const SettingsClient = () => {
                   </div>
                 </Field>
               </div>
+
+              <Field id={ids.activity} label={t("activityLabel")}>
+                <select
+                  id={ids.activity}
+                  className={`${styles["control"]} ${styles["control-select"]}`}
+                  disabled={!loaded}
+                  value={profile.activity ?? "low"}
+                  onChange={(e) => commit({ activity: e.target.value as Activity }, "activity")}
+                >
+                  {ACTIVITIES.map((a) => (
+                    <option key={a} value={a}>
+                      {t(`activity_${a}`)}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+
+              {profile.gender === "female" && (
+                <Field id={ids.stage} label={t("stageLabel")}>
+                  <select
+                    id={ids.stage}
+                    className={`${styles["control"]} ${styles["control-select"]}`}
+                    disabled={!loaded}
+                    value={profile.lifeStage ?? ""}
+                    onChange={(e) =>
+                      commit({ lifeStage: (e.target.value || undefined) as LifeStage | undefined }, "life_stage")
+                    }
+                  >
+                    <option value="">{t("stage_none")}</option>
+                    {LIFE_STAGES.map((s) => (
+                      <option key={s} value={s}>
+                        {t(`stage_${s}`)}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+              )}
 
               <p className={styles["hint"]}>{t("profileHint")}</p>
             </div>

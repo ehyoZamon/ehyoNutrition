@@ -1,6 +1,6 @@
 {
   "slug": "kefir",
-  "name": "Kefir",
+  "name": "Kefir, 1% fat",
   "category": "Dairy",
   "macroNutrients": [
     {
@@ -196,6 +196,13 @@
       "name": "Omega-9 fatty acids",
       "slug": "omega-9-fatty-acids",
       "amount": "0.246 g"
+    }
+  ],
+  "servings": [
+    {
+      "ru": "1 стакан",
+      "en": "1 glass",
+      "g": 250
     }
   ]
 }

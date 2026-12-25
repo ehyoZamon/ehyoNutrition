@@ -1,0 +1,26 @@
+{
+  "id": "20050",
+  "title": "Semolina porridge with milk",
+  "image": "/products/grains-and-cereals.png",
+  "content": [
+    {
+      "title": "About the dish",
+      "content": "Semolina porridge with milk, sugar and butter."
+    },
+    {
+      "title": "What it is calculated from",
+      "items": [
+        "semolina — 80 g",
+        "milk — 1000 g",
+        "sugar — 30 g",
+        "butter — 15 g",
+        "salt — 3 g",
+        "cooked yield — 1020 g"
+      ]
+    },
+    {
+      "title": "How accurate it is",
+      "content": "Calories and nutrients are calculated from a typical recipe using USDA food data, adjusted for vitamin losses in cooking. Your dish may differ, mostly because of the amount of oil and meat. If you cook it your own way, create your own food from ingredients."
+    }
+  ]
+}

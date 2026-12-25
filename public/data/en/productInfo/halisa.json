@@ -1,0 +1,26 @@
+{
+  "id": "20020",
+  "title": "Halisa (haleem)",
+  "image": "/products/grains-and-cereals.png",
+  "content": [
+    {
+      "title": "About the dish",
+      "content": "Wheat and meat slow-cooked into a smooth porridge."
+    },
+    {
+      "title": "What it is calculated from",
+      "items": [
+        "wheat — 300 g",
+        "beef (cooked weight) — 500 g",
+        "vegetable oil — 100 g",
+        "onion — 100 g",
+        "salt — 20 g",
+        "cooked yield — 3000 g"
+      ]
+    },
+    {
+      "title": "How accurate it is",
+      "content": "Calories and nutrients are calculated from a typical recipe using USDA food data, adjusted for vitamin losses in cooking. Your dish may differ, mostly because of the amount of oil and meat. If you cook it your own way, create your own food from ingredients."
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "id": "20005",
+  "title": "Mashkichiri (mung bean and rice porridge)",
+  "image": "/products/legumes.png",
+  "content": [
+    {
+      "title": "About the dish",
+      "content": "Mung bean and rice porridge with meat."
+    },
+    {
+      "title": "What it is calculated from",
+      "items": [
+        "dry mung beans — 300 g",
+        "cooked rice — 1000 g",
+        "carrot — 200 g",
+        "onion — 250 g",
+        "lamb (cooked weight) — 300 g",
+        "vegetable oil — 150 g",
+        "salt — 25 g",
+        "cooked yield — 3000 g"
+      ]
+    },
+    {
+      "title": "How accurate it is",
+      "content": "Calories and nutrients are calculated from a typical recipe using USDA food data, adjusted for vitamin losses in cooking. Your dish may differ, mostly because of the amount of oil and meat. If you cook it your own way, create your own food from ingredients."
+    }
+  ]
+}

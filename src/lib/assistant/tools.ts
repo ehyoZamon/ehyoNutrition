@@ -34,15 +34,17 @@ import { findNutrientAmount, loadProductDetails } from "@/lib/productDetail";
 import { parseAmountToMg } from "@/lib/nutritionDRI";
 import { getWaterByDate, setWaterByDate, WATER_MAX_ML } from "@/lib/water";
 import { notifyDiaryChanged } from "@/lib/reminderEvents";
-import type { UserProfile } from "@/lib/userProfile";
-import { MEMORY_KINDS, addMemory, avoidedBy, removeMemory, saveMemory, loadMemory, type MemoryItem } from "./memory";
+import { buildShoppingList } from "@/lib/shoppingList";
+import { deleteWeight, getWeights, saveWeight } from "@/lib/weightLog";
+import { isValidWeight, type UserProfile } from "@/lib/userProfile";
+import { MEMORY_KINDS, addMemory, avoidedFoods, loadAvoidRules, removeMemory, saveMemory, loadMemory, type MemoryItem } from "./memory";
 import { dayText, entriesText, loadDays, periodText, summarize, ymd, type Insight } from "./diaryInsight";
 
 export type ToolSpec = { name: string; description: string; parameters: Record<string, unknown> };
 
 /** Карточка под ответом: что помощник сделал. undo — вернуть как было. */
 export type ActionCard = {
-  kind: "plan" | "diary" | "water" | "memory" | "removed";
+  kind: "plan" | "diary" | "water" | "weight" | "memory" | "removed";
   /** plan: число дней; diary/removed: число записей; water: мл */
   count: number;
   rows?: { date?: string; meal: string; items: { name: string; grams: number }[]; kcal: number }[];
@@ -78,23 +80,6 @@ async function foodsByIds(locale: string, ids: number[]): Promise<Map<number, Ca
   return out;
 }
 
-/**
- * Что человек просил не предлагать: id продукта -> пункт памяти. Название
- * проверяется на обоих языках: аллергия, записанная по-русски, должна работать
- * и после переключения приложения на английский.
- */
-async function avoidedFoods(foods: CatalogProduct[], locale: string, memory: MemoryItem[]): Promise<Map<number, MemoryItem>> {
-  const out = new Map<number, MemoryItem>();
-  if (!memory.some((m) => m.kind === "avoid")) return out;
-  const other = await getCatalogProductsByIds(locale === "ru" ? "en" : "ru", foods.map((f) => f.id).filter((id) => id > 0));
-  for (const food of foods) {
-    const twin = other.get(food.id);
-    const rule = avoidedBy(memory, food) ?? (twin ? avoidedBy(memory, twin) : null);
-    if (rule) out.set(food.id, rule);
-  }
-  return out;
-}
-
 /** "12:80" — основной формат; модели иногда присылают объект или массив, это тоже понимаем. */
 function parseFood(raw: unknown): { id: number; grams: number } | null {
   let id: unknown;
@@ -118,7 +103,10 @@ async function foodLines(foods: CatalogProduct[], extra?: Map<number, string>): 
     .map((f) => {
       const d = details.get(productSlugFromLink(f.link));
       const g = (slug: string) => Math.round((parseAmountToMg(findNutrientAmount(d, slug) ?? "") ?? 0) / 1000);
+      const s = d?.servings?.[0];
       return `${f.id} ${f.name}: ${Math.round(f.calories)}kcal P${g("protein")} F${g("fats")} C${g("carbohydrates")} fib${g("fiber")}${
+        s ? ` ${s.en}=${s.g}g` : ""
+      }${
         extra?.get(f.id) ? ` ${extra.get(f.id)}` : ""
       }`;
     })
@@ -127,8 +115,8 @@ async function foodLines(foods: CatalogProduct[], extra?: Map<number, string>): 
 
 /** Простые продукты, из которых можно собрать день, даже если дневник пуст. */
 const STAPLES = [
-  "eggs", "oats", "buckwheat", "rice", "whole-wheat-bread", "whole-grain-pasta", "cottage-cheese", "yogurt", "kefir",
-  "cheese", "chicken", "turkey", "lean-beef", "salmon", "tuna", "lentils", "chickpeas", "beans", "potatoes",
+  "eggs", "oatmeal-regular-or-quick-made-with-milk-no-added-fat", "buckwheat-groats", "rice", "whole-wheat-bread", "whole-grain-pasta", "cottage-cheese", "yogurt", "kefir",
+  "cheese", "plov-chicken", "borsch-beef", "shurpa", "buckwheat-with-beef", "syrniki", "vinegret", "lobio", "chicken", "turkey", "lean-beef", "salmon", "tuna", "lentils", "chickpeas", "beans", "potatoes",
   "carrot", "cabbage", "cucumber", "tomatoes", "bell-peppers", "broccoli", "spinach", "beetroot", "apples", "bananas",
   "oranges", "kiwi", "blueberries", "almonds", "walnuts", "olive-oil",
 ];
@@ -136,7 +124,7 @@ const STAPLES = [
 /** Продукты для плана: привычные человеку + богатые тем, чего не хватает + базовые. */
 export async function planFoods(ctx: ToolContext): Promise<string> {
   const { locale, insight } = ctx;
-  const memory = await loadMemory();
+  const memory = await loadAvoidRules(ctx.profile);
   const from = ymd(addDays(new Date(), -30));
   const recent = await loadDays(from, ymd(new Date()), locale, ctx.profile);
 
@@ -200,7 +188,7 @@ async function checkFoods(raw: unknown, locale: string, memory: MemoryItem[]): P
       continue;
     }
     const rule = avoided.get(food.id);
-    if (rule) problems.push(`${food.name}: the user avoids it (${rule.text}), choose another food`);
+    if (rule) problems.push(`${food.name}: must not be suggested to the user (${rule.text}), choose another food`);
     else items.push({ food, grams: p.grams });
   }
   return { items, problems };
@@ -249,8 +237,8 @@ const TOOLS: Tool[] = [
     description:
       "Search the app's food database: by name (query) or the best sources of a nutrient (rich_in, e.g. fiber, iron, vitamin-c, protein). Returns ids for save_plan and log_food.",
     parameters: obj({ query: STR, rich_in: STR }),
-    async run(args, { locale }) {
-      const memory = await loadMemory();
+    async run(args, { locale, profile }) {
+      const memory = await loadAvoidRules(profile);
       const query = String(args.query ?? "").trim();
       const nutrient = String(args.rich_in ?? "").trim().toLowerCase().replace(/\s+/g, "-");
       let ids: number[] = [];
@@ -297,7 +285,7 @@ const TOOLS: Tool[] = [
       ["days"]
     ),
     async run(args, { locale, profile }) {
-      const memory = await loadMemory();
+      const memory = await loadAvoidRules(profile);
       const rawDays = (Array.isArray(args.days) ? args.days : []) as Args[];
       const problems: string[] = [];
       const draft: PlanDraftItem[] = [];
@@ -465,6 +453,38 @@ const TOOLS: Tool[] = [
           },
         },
       };
+    },
+  },
+  {
+    name: "log_weight",
+    description: "Record the user's body weight for today, kg. Only when the user states it.",
+    parameters: obj({ kg: { type: "number" } }, ["kg"]),
+    async run(args) {
+      const kg = Math.round(Number(args.kg) * 10) / 10;
+      if (!isValidWeight(kg)) return { text: "error: kg must be 20-300" };
+      const today = ymd(new Date());
+      const before = (await getWeights(today)).find((w) => w.date === today);
+      await saveWeight(today, kg);
+      return {
+        text: `saved, ${kg} kg today`,
+        card: {
+          kind: "weight",
+          count: 1, // сам вес в аналитику не уходит
+          text: `${kg} kg`,
+          undo: () => (before ? saveWeight(today, before.kg) : deleteWeight(today)),
+        },
+      };
+    },
+  },
+  {
+    name: "shopping_list",
+    description:
+      "What to buy for the meals already planned in the diary, next N days including today (1-14). Raw and dry weights. The user also has this list with checkboxes in the diary, button Shopping list.",
+    parameters: obj({ days: { type: "integer" } }),
+    async run(args, { locale }) {
+      const days = Math.min(PLAN_HORIZON_DAYS, Math.max(1, Math.round(Number(args.days) || 7)));
+      const items = await buildShoppingList(ymd(new Date()), ymd(addDays(new Date(), days - 1)), locale);
+      return { text: items.length ? items.map((i) => `${i.name} ${i.amount}`).join("; ") : "nothing is planned for these days" };
     },
   },
   {

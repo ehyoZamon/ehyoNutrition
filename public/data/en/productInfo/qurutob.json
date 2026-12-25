@@ -1,0 +1,30 @@
+{
+  "id": "20018",
+  "title": "Qurutob",
+  "image": "/products/vegetables.png",
+  "content": [
+    {
+      "title": "About the dish",
+      "content": "Flaky flatbread with a sour milk sauce, onion and vegetables."
+    },
+    {
+      "title": "What it is calculated from",
+      "items": [
+        "flour — 400 g",
+        "butter — 120 g",
+        "plain yogurt — 600 g",
+        "onion — 150 g",
+        "tomatoes — 200 g",
+        "cucumbers — 200 g",
+        "vegetable oil — 60 g",
+        "herbs — 40 g",
+        "salt — 20 g",
+        "cooked yield — 1950 g"
+      ]
+    },
+    {
+      "title": "How accurate it is",
+      "content": "Calories and nutrients are calculated from a typical recipe using USDA food data, adjusted for vitamin losses in cooking. Your dish may differ, mostly because of the amount of oil and meat. If you cook it your own way, create your own food from ingredients."
+    }
+  ]
+}

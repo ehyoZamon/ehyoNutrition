@@ -1,5 +1,5 @@
 import { getDB, initDB, persistWeb } from "./db";
-import { isValidWeight, UserProfile } from "./userProfile";
+import { isValidWeight, lifeStageOf, UserProfile } from "./userProfile";
 
 // Объём одного "стакана" в UI. Все изменения идут кратно ему, поэтому
 // заполненность стаканов — это просто amountMl / WATER_GLASS_ML.
@@ -19,7 +19,10 @@ const FALLBACK_GOAL_ML = 2000;
 export function calcWaterGoalMl(profile: UserProfile | null): number {
   if (!profile || !isValidWeight(profile.weightKg)) return FALLBACK_GOAL_ML;
   const perKg = ML_PER_KG[profile.gender] ?? ML_PER_KG.male;
-  return Math.round((profile.weightKg * perKg) / 50) * 50;
+  // Беременным и кормящим нужно больше жидкости (рекомендации EFSA: +300 и +700 мл)
+  const stage = lifeStageOf(profile);
+  const extra = !stage ? 0 : stage === "lactating" ? 700 : 300;
+  return Math.round((profile.weightKg * perKg + extra) / 50) * 50;
 }
 
 async function ready() {

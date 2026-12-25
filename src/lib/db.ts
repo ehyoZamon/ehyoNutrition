@@ -7,6 +7,20 @@ const sqlite = new SQLiteConnection(CapacitorSQLite);
 let db: SQLiteDBConnection | null = null;
 let initPromise: Promise<SQLiteDBConnection | null> | null = null;
 
+/** Колонки installed_packs: нужны и схеме, и починке старых резервных копий (backup.ts). */
+export const INSTALLED_PACKS_COLUMNS = [
+  { column: "id", value: "TEXT PRIMARY KEY" },
+  { column: "version", value: "INTEGER NOT NULL" },
+  { column: "title", value: "TEXT NOT NULL" },
+  { column: "url", value: "TEXT" },
+  { column: "sha256", value: "TEXT" },
+  { column: "product_count", value: "INTEGER NOT NULL" },
+  { column: "added_ids", value: "TEXT NOT NULL DEFAULT '[]'" },
+  { column: "installed_at", value: "TEXT NOT NULL" },
+];
+const columnsSql = (columns: { column: string; value: string }[]) =>
+  columns.map((c) => `${c.column} ${c.value}`).join(", ");
+
 const SCHEMA = `
   CREATE TABLE IF NOT EXISTS diary_dates (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -31,6 +45,12 @@ const SCHEMA = `
     amount_ml INTEGER NOT NULL DEFAULT 0
   );
 
+  -- История веса: одна запись в день
+  CREATE TABLE IF NOT EXISTS weight_log (
+    date TEXT PRIMARY KEY,
+    kg REAL NOT NULL
+  );
+
   -- Блюда, которые пользователь собрал сам (модуль Create Food).
   -- В diary.product_id такое блюдо хранится как -custom_foods.id.
   CREATE TABLE IF NOT EXISTS custom_foods (
@@ -53,16 +73,11 @@ const SCHEMA = `
   -- в базе каталога и в файле packs/<id>.json папки приложения; здесь — реестр,
   -- по которому пакеты накатываются заново после обновления базы каталога и
   -- скачиваются повторно после восстановления бэкапа на другом устройстве.
-  CREATE TABLE IF NOT EXISTS installed_packs (
-    id            TEXT PRIMARY KEY,
-    version       INTEGER NOT NULL,
-    title         TEXT NOT NULL,              -- JSON { en, ru, ... }
-    url           TEXT,                       -- откуда скачан (NULL — импорт из файла)
-    sha256        TEXT,
-    product_count INTEGER NOT NULL,
-    added_ids     TEXT NOT NULL DEFAULT '[]', -- JSON: id продуктов, которых не было в каталоге
-    installed_at  TEXT NOT NULL
-  );
+  -- Внутри CREATE TABLE комментариев быть не должно: плагин переносит их в файл
+  -- резервной копии как «колонки», и такая копия не восстанавливается.
+  -- title — JSON { en, ru, ... }; url — откуда скачан (NULL — импорт из файла);
+  -- added_ids — JSON: id продуктов, которых не было в каталоге.
+  CREATE TABLE IF NOT EXISTS installed_packs (${columnsSql(INSTALLED_PACKS_COLUMNS)});
 `;
 
 // Для установок, где таблица diary уже существовала до появления колонки
@@ -110,6 +125,24 @@ async function ensureDiaryPlanColumns(database: SQLiteDBConnection) {
   }
 
   await database.execute(`CREATE INDEX IF NOT EXISTS idx_diary_status ON diary(status)`);
+}
+
+// В первых версиях таблица installed_packs создавалась с комментариями внутри —
+// из-за них резервная копия не восстанавливалась. Пересоздаём её один раз.
+async function ensureCleanPacksTable(database: SQLiteDBConnection) {
+  const res = await database.query(`SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'installed_packs'`);
+  const sql = String((res.values?.[0] as { sql?: string } | undefined)?.sql ?? "");
+  if (!sql.includes("--")) return;
+  const names = INSTALLED_PACKS_COLUMNS.map((c) => c.column).join(", ");
+  // execute выполняет всё одной транзакцией: при сбое таблица останется прежней
+  await database.execute(`
+    DROP TABLE IF EXISTS installed_packs_copy;
+    CREATE TABLE installed_packs_copy AS SELECT ${names} FROM installed_packs;
+    DROP TABLE installed_packs;
+    CREATE TABLE installed_packs (${columnsSql(INSTALLED_PACKS_COLUMNS)});
+    INSERT INTO installed_packs (${names}) SELECT ${names} FROM installed_packs_copy;
+    DROP TABLE installed_packs_copy;
+  `);
 }
 
 // Открывает (или переиспользует) соединение с базой name, устойчиво
@@ -176,6 +209,7 @@ async function _initDB() {
   await db.execute(SCHEMA);
   await ensureDiaryMealColumn(db);
   await ensureDiaryPlanColumns(db);
+  await ensureCleanPacksTable(db).catch((e) => console.error('Не удалось обновить installed_packs:', e));
 
   if (platform === 'web') {
     await sqlite.saveToStore('app_db');
@@ -226,4 +260,4 @@ export async function closeDB() {
   }
   db = null;
   initPromise = null;
-}
+}

@@ -1,0 +1,25 @@
+{
+  "id": "20069",
+  "title": "Dried fruit compote",
+  "image": "/products/beverages.png",
+  "content": [
+    {
+      "title": "About the dish",
+      "content": "Drink made from dried fruit with sugar."
+    },
+    {
+      "title": "What it is calculated from",
+      "items": [
+        "dried apricots — 120 g",
+        "raisins — 60 g",
+        "sugar — 80 g",
+        "water — 1700 g",
+        "cooked yield — 2000 g"
+      ]
+    },
+    {
+      "title": "How accurate it is",
+      "content": "Calories and nutrients are calculated from a typical recipe using USDA food data, adjusted for vitamin losses in cooking. Your dish may differ, mostly because of the amount of oil and meat. If you cook it your own way, create your own food from ingredients."
+    }
+  ]
+}

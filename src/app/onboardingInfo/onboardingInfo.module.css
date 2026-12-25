@@ -130,6 +130,19 @@
   color: var(--color-green-dark-2);
 }
 
+.activity-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.activity-list .gender-option {
+  flex: none;
+  padding: 8px 14px;
+  line-height: 1.25;
+}
+
 .footer-row {
   width: 100%;
   max-width: 282px;

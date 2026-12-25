@@ -9,6 +9,8 @@ import { AnalyticsEvent, track } from "@/lib/analytics";
 
 import styles from "./onboardingInfo.module.css";
 import {
+  ACTIVITIES,
+  Activity,
   Gender,
   getUserProfile,
   hasCompletedPersonalInfo,
@@ -19,10 +21,10 @@ import {
   saveUserProfile,
 } from "@/lib/userProfile";
 
-// 1 — имя, 2 — пол, 3 — дата рождения, 4 — вес, 5 — рост
-type Step = 1 | 2 | 3 | 4 | 5;
-const STEPS: Step[] = [1, 2, 3, 4, 5];
-const LAST_STEP: Step = 5;
+// 1 — имя, 2 — пол, 3 — дата рождения, 4 — вес, 5 — рост, 6 — активность
+type Step = 1 | 2 | 3 | 4 | 5 | 6;
+const STEPS: Step[] = [1, 2, 3, 4, 5, 6];
+const LAST_STEP: Step = 6;
 
 // Для шагов 4–5 своих картинок пока нет — переиспользуем step-3.png.
 // Когда появятся step-4.png / step-5.png, поменяй здесь.
@@ -32,6 +34,7 @@ const ILLUSTRATION_BY_STEP: Record<Step, string> = {
   3: "/onboarding/step-3.png",
   4: "/onboarding/step-3.png",
   5: "/onboarding/step-3.png",
+  6: "/onboarding/step-3.png",
 };
 
 // Приводит произвольный ввод цифр к маске DD.MM.YYYY и возвращает
@@ -89,6 +92,7 @@ const OnboardingInfoClient = () => {
   const [birthDateIso, setBirthDateIso] = useState<string | null>(null);
   const [weightInput, setWeightInput] = useState("");
   const [heightInput, setHeightInput] = useState("");
+  const [activity, setActivity] = useState<Activity | null>(null);
   const [saving, setSaving] = useState(false);
 
   const weightKg = isValidWeight(Number(weightInput)) ? Number(weightInput) : null;
@@ -184,7 +188,8 @@ const OnboardingInfoClient = () => {
     (step === 2 && gender !== null) ||
     (step === 3 && birthDateIso !== null) ||
     (step === 4 && weightKg !== null) ||
-    (step === 5 && heightCm !== null);
+    (step === 5 && heightCm !== null) ||
+    (step === 6 && activity !== null);
 
   const handleBack = () => {
     if (step > 1) {
@@ -211,7 +216,7 @@ const OnboardingInfoClient = () => {
       return;
     }
 
-    if (!gender || !birthDateIso || weightKg === null || heightCm === null) return;
+    if (!gender || !birthDateIso || weightKg === null || heightCm === null || !activity) return;
 
     setSaving(true);
     try {
@@ -221,6 +226,7 @@ const OnboardingInfoClient = () => {
         birthDate: birthDateIso,
         weightKg,
         heightCm,
+        activity,
       });
       track(AnalyticsEvent.OnboardingCompleted);
       router.replace("/food-diary");
@@ -351,6 +357,28 @@ const OnboardingInfoClient = () => {
                 autoFocus
               />
               <span className={styles["field-unit"]}>{t("cm")}</span>
+            </div>
+          </>
+        )}
+
+        {step === 6 && (
+          <>
+            <h2 className={styles["question-text"]}>{t("activityQuestion")}</h2>
+            <div className={styles["activity-list"]}>
+              {ACTIVITIES.map((a) => (
+                <button
+                  key={a}
+                  type="button"
+                  aria-pressed={activity === a}
+                  className={[
+                    styles["gender-option"],
+                    activity === a ? styles["gender-option--selected"] : "",
+                  ].join(" ")}
+                  onClick={() => setActivity(a)}
+                >
+                  {t(`activity_${a}`)}
+                </button>
+              ))}
             </div>
           </>
         )}

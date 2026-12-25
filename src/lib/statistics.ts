@@ -1,4 +1,5 @@
-import type { UserProfile } from "@/lib/userProfile";
+// Ориентир калорий для графика живёт рядом с профилем
+export { estimateDailyKcal } from "@/lib/userProfile";
 
 // ---- Types shared by the statistics page and its chart modules ----
 
@@ -38,25 +39,4 @@ export function summarize(days: DayStat[], waterGoalMl: number | null): Summary 
       : 0,
     waterGoalDays: waterGoalMl ? days.filter((d) => d.waterMl >= waterGoalMl).length : 0,
   };
-}
-
-// Rough reference line for the calories chart: Mifflin–St Jeor BMR × 1.2
-// (sedentary). Only an orientation point, not a target — returns null when the
-// profile is incomplete or the person is under 18 (formula is meant for adults).
-export function estimateDailyKcal(profile: UserProfile | null, now = new Date()): number | null {
-  if (!profile) return null;
-
-  const { weightKg, heightCm, birthDate, gender } = profile;
-  if (weightKg == null || heightCm == null || !birthDate) return null;
-
-  const birth = new Date(birthDate);
-  if (Number.isNaN(birth.getTime())) return null;
-
-  let age = now.getFullYear() - birth.getFullYear();
-  const monthDiff = now.getMonth() - birth.getMonth();
-  if (monthDiff < 0 || (monthDiff === 0 && now.getDate() < birth.getDate())) age -= 1;
-  if (age < 18 || age > 100) return null;
-
-  const bmr = 10 * weightKg + 6.25 * heightCm - 5 * age + (gender === "female" ? -161 : 5);
-  return Math.round((bmr * 1.2) / 10) * 10;
 }

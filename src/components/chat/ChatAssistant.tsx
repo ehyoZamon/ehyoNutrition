@@ -22,6 +22,7 @@ const TEXT = {
     open: "Открыть ИИ-помощника",
     unread: "есть новый ответ",
     dismiss: "Скрыть подсказку",
+    letter: "Готово письмо о твоей неделе. Прочитать?",
     low: (n: string) => `На этой неделе мало: ${n}. Подобрать, что съесть?`,
     askLow: (n: string) => `На этой неделе у меня мало: ${n}. Что мне съесть сегодня, чтобы это исправить?`,
     over: (n: string) => `Сегодня многовато: ${n}. Разобраться?`,
@@ -31,6 +32,7 @@ const TEXT = {
     open: "Open AI assistant",
     unread: "new reply",
     dismiss: "Hide the tip",
+    letter: "Your weekly letter is ready. Read it?",
     low: (n: string) => `Low this week: ${n}. Want ideas on what to eat?`,
     askLow: (n: string) => `I'm low this week on ${n}. What should I eat today to fix it?`,
     over: (n: string) => `A lot today: ${n}. Shall we look into it?`,
@@ -42,7 +44,8 @@ const TIP_KEY = "assistant_tip_day";
 const TIP_DELAY_MS = 6_000;
 const TIP_VISIBLE_MS = 12_000;
 
-type Tip = { text: string; question: string };
+/** question — что спросить при нажатии; null — просто открыть чат */
+type Tip = { text: string; question: string | null };
 
 export default function ChatAssistant() {
   const locale = useLocale();
@@ -77,7 +80,13 @@ export default function ChatAssistant() {
     const timer = setTimeout(async () => {
       try {
         if (localStorage.getItem(TIP_KEY) === today) return;
-        const { loadInsight, localHint } = await import("@/lib/assistant/diaryInsight");
+        const { buildWeeklyLetter, isLetterRead, loadInsight, localHint } = await import("@/lib/assistant/diaryInsight");
+        if (!isLetterRead() && (await buildWeeklyLetter(locale))) {
+          if (cancelled) return;
+          localStorage.setItem(TIP_KEY, today);
+          setTip({ text: L.letter, question: null });
+          return;
+        }
         const hint = localHint(await loadInsight(locale));
         if (cancelled || (hint.kind !== "low" && hint.kind !== "over")) return;
         const name = midSentence(nutrientName({ id: hint.slug, slug: hint.slug, name: hint.slug }));

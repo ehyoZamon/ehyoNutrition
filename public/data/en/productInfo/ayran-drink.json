@@ -1,0 +1,24 @@
+{
+  "id": "20024",
+  "title": "Ayran",
+  "image": "/products/beverages.png",
+  "content": [
+    {
+      "title": "About the dish",
+      "content": "Yogurt drink with water and salt."
+    },
+    {
+      "title": "What it is calculated from",
+      "items": [
+        "plain yogurt — 500 g",
+        "water — 500 g",
+        "salt — 5 g",
+        "cooked yield — 1005 g"
+      ]
+    },
+    {
+      "title": "How accurate it is",
+      "content": "Calories and nutrients are calculated from a typical recipe using USDA food data, adjusted for vitamin losses in cooking. Your dish may differ, mostly because of the amount of oil and meat. If you cook it your own way, create your own food from ingredients."
+    }
+  ]
+}

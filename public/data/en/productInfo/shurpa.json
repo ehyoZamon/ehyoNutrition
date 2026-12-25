@@ -1,0 +1,28 @@
+{
+  "id": "20012",
+  "title": "Shurpa",
+  "image": "/products/soups-broth-based.png",
+  "content": [
+    {
+      "title": "About the dish",
+      "content": "Rich lamb soup with large pieces of vegetables."
+    },
+    {
+      "title": "What it is calculated from",
+      "items": [
+        "lamb (cooked weight) — 500 g",
+        "potato — 800 g",
+        "carrot — 350 g",
+        "onion — 300 g",
+        "tomatoes — 250 g",
+        "bell pepper — 150 g",
+        "salt — 25 g",
+        "cooked yield — 4000 g"
+      ]
+    },
+    {
+      "title": "How accurate it is",
+      "content": "Calories and nutrients are calculated from a typical recipe using USDA food data, adjusted for vitamin losses in cooking. Your dish may differ, mostly because of the amount of oil and meat. If you cook it your own way, create your own food from ingredients."
+    }
+  ]
+}

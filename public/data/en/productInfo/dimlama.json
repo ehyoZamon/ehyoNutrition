@@ -1,0 +1,30 @@
+{
+  "id": "20014",
+  "title": "Dimlama",
+  "image": "/products/vegetables.png",
+  "content": [
+    {
+      "title": "About the dish",
+      "content": "Meat and vegetables braised in layers."
+    },
+    {
+      "title": "What it is calculated from",
+      "items": [
+        "lamb (cooked weight) — 500 g",
+        "potato — 900 g",
+        "cabbage — 500 g",
+        "carrot — 350 g",
+        "onion — 350 g",
+        "tomatoes — 400 g",
+        "bell pepper — 250 g",
+        "vegetable oil — 50 g",
+        "salt — 25 g",
+        "cooked yield — 3000 g"
+      ]
+    },
+    {
+      "title": "How accurate it is",
+      "content": "Calories and nutrients are calculated from a typical recipe using USDA food data, adjusted for vitamin losses in cooking. Your dish may differ, mostly because of the amount of oil and meat. If you cook it your own way, create your own food from ingredients."
+    }
+  ]
+}

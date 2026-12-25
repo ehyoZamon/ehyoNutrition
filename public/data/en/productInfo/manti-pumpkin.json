@@ -1,0 +1,28 @@
+{
+  "id": "20007",
+  "title": "Manti with pumpkin",
+  "image": "/products/vegetables.png",
+  "content": [
+    {
+      "title": "About the dish",
+      "content": "Steamed dumplings with pumpkin and onion."
+    },
+    {
+      "title": "What it is calculated from",
+      "items": [
+        "flour — 500 g",
+        "egg — 55 g",
+        "pumpkin — 1200 g",
+        "onion — 300 g",
+        "vegetable oil — 100 g",
+        "sugar — 20 g",
+        "salt — 15 g",
+        "cooked yield — 2300 g"
+      ]
+    },
+    {
+      "title": "How accurate it is",
+      "content": "Calories and nutrients are calculated from a typical recipe using USDA food data, adjusted for vitamin losses in cooking. Your dish may differ, mostly because of the amount of oil and meat. If you cook it your own way, create your own food from ingredients."
+    }
+  ]
+}

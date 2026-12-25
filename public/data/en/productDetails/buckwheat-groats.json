@@ -1,6 +1,6 @@
 {
   "slug": "buckwheat-groats",
-  "name": "Buckwheat groats",
+  "name": "Buckwheat, cooked",
   "category": "Pasta, noodles, cooked grains",
   "macroTitle": "Macro Nutrients (per 100g)",
   "macroNutrients": [
@@ -204,6 +204,13 @@
       "name": "Omega-9 fatty acids",
       "slug": "omega-9",
       "amount": "1 g"
+    }
+  ],
+  "servings": [
+    {
+      "ru": "1 порция",
+      "en": "1 serving",
+      "g": 180
     }
   ]
 }

@@ -13,7 +13,7 @@
       "id": "calories",
       "name": "Calories",
       "slug": "",
-      "amount": "~54 kcal",
+      "amount": "54 kcal",
       "bg": "#15837c",
       "description": "Provides clean, sustained metabolic energy driven by a balanced combination of dairy fats and proteins, without causing rapid glycemic spikes."
     },
@@ -120,5 +120,12 @@
     "<b>Residual Lactose Intolerance Flares:</b> While fermentation significantly lowers the dairy sugar matrix, ryazhenka still stores notable amounts of <b>lactose</b>. Individuals diagnosed with severe hypolactasia will experience abdominal bloating, flatulence, and watery diarrhea upon consuming large portions.",
     "<b>Immune Reactivity to Milk Casein:</b> Thermal baking alters protein shape but does not eliminate <b>cow's milk protein</b> allergens. Individuals with a confirmed casein or whey allergy can trigger systemic immune responses, including hives, swelling, or intestinal inflammation.",
     "<b>Acute Gastric Hyperacidity Issues:</b> Though ryazhenka is much milder than standard kefir, it is still a fermented beverage rich in <b>lactic acid</b>. Individuals dealing with active peptic ulcers, acute erosive gastritis, or severe acid reflux may experience localized mucosal burning."
+  ],
+  "servings": [
+    {
+      "ru": "1 стакан",
+      "en": "1 glass",
+      "g": 250
+    }
   ]
 }

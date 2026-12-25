@@ -4,7 +4,7 @@ import { Share } from "@capacitor/share";
 import { getUserProfile, saveUserProfile, UserProfile } from "@/lib/userProfile";
 
 import { loadMemory, saveMemory, type MemoryItem } from "@/lib/assistant/memory";
-import { initDB, getSqlite, closeDB, persistWeb } from "@/lib/db";
+import { INSTALLED_PACKS_COLUMNS, initDB, getSqlite, closeDB } from "@/lib/db";
 import { notifyCustomFoodsChanged } from "@/lib/customFoods";
 
 const BACKUP_APP = "NutritionLib";
@@ -54,18 +54,24 @@ export async function exportBackup(): Promise<void> {
   const stamp = new Date().toISOString().slice(0, 10);
   const fileName = `nutritionlib-backup-${stamp}.json`;
 
+  await shareFile(fileName, json, "application/json");
+}
+
+/** Текст (string) или двоичный файл: в приложении — «Поделиться», в браузере — скачивание. */
+export async function shareFile(fileName: string, content: string | Uint8Array<ArrayBuffer>, type: string): Promise<void> {
   if (Capacitor.isNativePlatform()) {
+    const text = typeof content === "string";
     const { uri } = await Filesystem.writeFile({
       path: fileName,
-      data: json,
+      data: text ? content : toBase64(content),
       directory: Directory.Cache,
-      encoding: Encoding.UTF8,
+      ...(text ? { encoding: Encoding.UTF8 } : {}),
     });
     await Share.share({ title: fileName, url: uri });
     return;
   }
 
-  const blob = new Blob([json], { type: "application/json" });
+  const blob = new Blob([content], { type });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
@@ -74,6 +80,13 @@ export async function exportBackup(): Promise<void> {
   a.click();
   a.remove();
   URL.revokeObjectURL(url);
+}
+
+function toBase64(bytes: Uint8Array): string {
+  let out = "";
+  // частями: слишком длинный список аргументов роняет fromCharCode
+  for (let i = 0; i < bytes.length; i += 0x8000) out += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(out);
 }
 
 /** Импорт: полностью заменяет текущие данные данными из файла. */
@@ -93,7 +106,11 @@ export async function importBackup(file: File): Promise<void> {
   }
 
   const sqlite = getSqlite();
-  const dbJson = { ...(parsed.db as object), overwrite: true };
+  const dbJson = { ...(parsed.db as { tables?: { name: string }[] }), overwrite: true };
+  // В копиях до 25.12.2026 схема installed_packs испорчена комментариями — ставим верную
+  dbJson.tables = dbJson.tables?.map((t) =>
+    t.name === "installed_packs" ? { ...t, schema: INSTALLED_PACKS_COLUMNS } : t
+  );
   const dbJsonString = JSON.stringify(dbJson);
 
   const { result } = await sqlite.isJsonValid(dbJsonString);
@@ -103,8 +120,9 @@ export async function importBackup(file: File): Promise<void> {
   await closeDB();
   await sqlite.importFromJson(dbJsonString);
 
-  // В браузере (jeep-sqlite/WASM) сохраняем базу в IndexedDB
-  await persistWeb();
+  // Открываем восстановленную базу: недостающие таблицы и колонки добавятся сами,
+  // а в браузере она заодно сохранится в IndexedDB
+  await initDB();
 
   if (parsed.profile) {
     await saveUserProfile(parsed.profile);

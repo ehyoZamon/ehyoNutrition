@@ -1,0 +1,26 @@
+{
+  "id": "20055",
+  "title": "Cucumber and tomato salad with sour cream",
+  "image": "/products/vegetables.png",
+  "content": [
+    {
+      "title": "About the dish",
+      "content": "Fresh vegetables with sour cream."
+    },
+    {
+      "title": "What it is calculated from",
+      "items": [
+        "tomatoes — 300 g",
+        "cucumbers — 300 g",
+        "onion — 40 g",
+        "sour cream — 60 g",
+        "salt — 4 g",
+        "cooked yield — 704 g"
+      ]
+    },
+    {
+      "title": "How accurate it is",
+      "content": "Calories and nutrients are calculated from a typical recipe using USDA food data, adjusted for vitamin losses in cooking. Your dish may differ, mostly because of the amount of oil and meat. If you cook it your own way, create your own food from ingredients."
+    }
+  ]
+}

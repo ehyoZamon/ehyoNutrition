@@ -1,6 +1,6 @@
 {
   "slug": "oatmeal-regular-or-quick-made-with-water-no-added-fat",
-  "name": "Oatmeal, regular or quick, made with water, no added fat",
+  "name": "Oatmeal with water",
   "category": "Oatmeal",
   "macroTitle": "Macro Nutrients (per 100g)",
   "macroNutrients": [
@@ -204,6 +204,13 @@
       "name": "Omega-9 fatty acids",
       "slug": "omega-9",
       "amount": "0.331 g"
+    }
+  ],
+  "servings": [
+    {
+      "ru": "1 тарелка",
+      "en": "1 bowl",
+      "g": 250
     }
   ]
 }

@@ -1,0 +1,27 @@
+{
+  "id": "20015",
+  "title": "Beshbarmak",
+  "image": "/products/meat.png",
+  "content": [
+    {
+      "title": "About the dish",
+      "content": "Boiled meat with wide noodles and onion."
+    },
+    {
+      "title": "What it is calculated from",
+      "items": [
+        "flour — 500 g",
+        "egg — 55 g",
+        "beef (cooked weight) — 700 g",
+        "onion — 250 g",
+        "butter — 40 g",
+        "salt — 20 g",
+        "cooked yield — 2900 g"
+      ]
+    },
+    {
+      "title": "How accurate it is",
+      "content": "Calories and nutrients are calculated from a typical recipe using USDA food data, adjusted for vitamin losses in cooking. Your dish may differ, mostly because of the amount of oil and meat. If you cook it your own way, create your own food from ingredients."
+    }
+  ]
+}

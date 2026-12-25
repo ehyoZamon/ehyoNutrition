@@ -70,6 +70,7 @@ import { loadProductDetail } from "@/lib/productDetail";
 import { loadCustomFoods, useCustomFoodsVersion } from "@/lib/customFoods";
 import { getUserProfile, UserProfile } from "@/lib/userProfile";
 import WaterModule from "@/components/food-diary/waterModule";
+import FoodTipCard from "@/components/food-diary/foodTipCard";
 import {
   WATER_MAX_ML,
   calcWaterGoalMl,
@@ -85,6 +86,7 @@ import { useDecor } from "@/lib/decor";
 
 // Шторки открываются по действию пользователя — их код грузится отдельным чанком,
 // не задерживая первый показ дневника.
+const ShoppingList = dynamic(() => import("@/components/food-diary/shoppingList"), { ssr: false });
 const QuantitySheet = dynamic(() => import("@/components/food-diary/quantitySheet"), { ssr: false });
 const NutrientDetailSheet = dynamic(() => import("@/components/food-diary/nutrientDetailSheet"), {
   ssr: false,
@@ -209,6 +211,8 @@ const FoodDiaryClient = () => {
 
   // Окно «Составить план»: с какого дня начинать и (для «повторить») какой день копируем
   const [planner, setPlanner] = useState<{ startDate: string; sourceDate?: string } | null>(null);
+
+  const [isShopping, setIsShopping] = useState(false);
 
   // «План добавлен · Отменить»: вместо вопросов «вы уверены?» любое действие
   // с планом можно вернуть, пока видна эта полоска.
@@ -1022,6 +1026,7 @@ const dateFnsLocale = useMemo(() => (locale === "ru" ? ru : enUS), [locale]);
               onEdit={handleEntryClick}
               onRemove={handlePlanRemove}
               onClear={handlePlanClear}
+              onShop={() => setIsShopping(true)}
               onRepeat={() =>
                 setPlanner({
                   startDate: format(addDays(selectedDate, 1), "yyyy-MM-dd"),
@@ -1213,12 +1218,17 @@ const dateFnsLocale = useMemo(() => (locale === "ru" ? ru : enUS), [locale]);
           </div>
           )}
 
+          {isToday(selectedDate) && loadedDate === todayStr && (
+            <FoodTipCard version={allConsumedEntries.map((e) => `${e.id}:${e.amount}`).join()} />
+          )}
+
           {isToday(selectedDate) && (
             <TomorrowCard
               today={today}
               version={diaryVersion}
               onOpenDay={handleSelectDate}
               onPlan={() => setPlanner({ startDate: tomorrowStr })}
+              onShop={() => setIsShopping(true)}
             />
           )}
 
@@ -1234,6 +1244,8 @@ const dateFnsLocale = useMemo(() => (locale === "ru" ? ru : enUS), [locale]);
           <DailyValueModule {...dailyValueData} onNutrientClick={handleNutrientClick} />
         </div>
       </div>
+
+      {isShopping && <ShoppingList onClose={() => setIsShopping(false)} />}
 
       {/* Редактирование количества уже добавленной записи */}
       <QuantitySheet

@@ -1,0 +1,27 @@
+{
+  "id": "20016",
+  "title": "Norin",
+  "image": "/products/meat.png",
+  "content": [
+    {
+      "title": "About the dish",
+      "content": "Finely sliced noodles with finely sliced meat."
+    },
+    {
+      "title": "What it is calculated from",
+      "items": [
+        "flour — 400 g",
+        "egg — 55 g",
+        "beef (cooked weight) — 400 g",
+        "onion — 150 g",
+        "vegetable oil — 40 g",
+        "salt — 12 g",
+        "cooked yield — 1500 g"
+      ]
+    },
+    {
+      "title": "How accurate it is",
+      "content": "Calories and nutrients are calculated from a typical recipe using USDA food data, adjusted for vitamin losses in cooking. Your dish may differ, mostly because of the amount of oil and meat. If you cook it your own way, create your own food from ingredients."
+    }
+  ]
+}

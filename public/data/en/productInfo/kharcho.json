@@ -1,0 +1,29 @@
+{
+  "id": "20029",
+  "title": "Kharcho soup",
+  "image": "/products/soups-broth-based.png",
+  "content": [
+    {
+      "title": "About the dish",
+      "content": "Spicy soup with beef and rice."
+    },
+    {
+      "title": "What it is calculated from",
+      "items": [
+        "beef (cooked weight) — 500 g",
+        "cooked rice — 400 g",
+        "onion — 300 g",
+        "tomatoes — 250 g",
+        "vegetable oil — 40 g",
+        "garlic — 20 g",
+        "herbs — 30 g",
+        "salt — 25 g",
+        "cooked yield — 3500 g"
+      ]
+    },
+    {
+      "title": "How accurate it is",
+      "content": "Calories and nutrients are calculated from a typical recipe using USDA food data, adjusted for vitamin losses in cooking. Your dish may differ, mostly because of the amount of oil and meat. If you cook it your own way, create your own food from ingredients."
+    }
+  ]
+}

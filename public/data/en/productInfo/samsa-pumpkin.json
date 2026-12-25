@@ -1,0 +1,27 @@
+{
+  "id": "20009",
+  "title": "Samsa with pumpkin",
+  "image": "/products/vegetables.png",
+  "content": [
+    {
+      "title": "About the dish",
+      "content": "Flaky baked pastries with pumpkin."
+    },
+    {
+      "title": "What it is calculated from",
+      "items": [
+        "flour — 500 g",
+        "butter — 150 g",
+        "pumpkin — 900 g",
+        "onion — 200 g",
+        "vegetable oil — 40 g",
+        "salt — 12 g",
+        "cooked yield — 1740 g"
+      ]
+    },
+    {
+      "title": "How accurate it is",
+      "content": "Calories and nutrients are calculated from a typical recipe using USDA food data, adjusted for vitamin losses in cooking. Your dish may differ, mostly because of the amount of oil and meat. If you cook it your own way, create your own food from ingredients."
+    }
+  ]
+}

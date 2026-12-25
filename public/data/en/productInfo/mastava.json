@@ -1,0 +1,29 @@
+{
+  "id": "20013",
+  "title": "Mastava",
+  "image": "/products/soups-broth-based.png",
+  "content": [
+    {
+      "title": "About the dish",
+      "content": "Rice soup with meat and vegetables."
+    },
+    {
+      "title": "What it is calculated from",
+      "items": [
+        "cooked rice — 500 g",
+        "beef (cooked weight) — 350 g",
+        "potato — 400 g",
+        "carrot — 250 g",
+        "onion — 200 g",
+        "tomatoes — 200 g",
+        "vegetable oil — 70 g",
+        "salt — 25 g",
+        "cooked yield — 4000 g"
+      ]
+    },
+    {
+      "title": "How accurate it is",
+      "content": "Calories and nutrients are calculated from a typical recipe using USDA food data, adjusted for vitamin losses in cooking. Your dish may differ, mostly because of the amount of oil and meat. If you cook it your own way, create your own food from ingredients."
+    }
+  ]
+}

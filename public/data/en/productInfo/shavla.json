@@ -1,0 +1,28 @@
+{
+  "id": "20004",
+  "title": "Shavla",
+  "image": "/products/grains-and-cereals.png",
+  "content": [
+    {
+      "title": "About the dish",
+      "content": "Soft rice porridge with meat and carrots."
+    },
+    {
+      "title": "What it is calculated from",
+      "items": [
+        "cooked rice — 1700 g",
+        "carrot — 500 g",
+        "onion — 300 g",
+        "beef (cooked weight) — 400 g",
+        "vegetable oil — 180 g",
+        "tomatoes — 150 g",
+        "salt — 35 g",
+        "cooked yield — 3700 g"
+      ]
+    },
+    {
+      "title": "How accurate it is",
+      "content": "Calories and nutrients are calculated from a typical recipe using USDA food data, adjusted for vitamin losses in cooking. Your dish may differ, mostly because of the amount of oil and meat. If you cook it your own way, create your own food from ingredients."
+    }
+  ]
+}

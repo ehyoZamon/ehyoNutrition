@@ -1,0 +1,32 @@
+{
+  "id": "20027",
+  "title": "Okroshka with kefir",
+  "image": "/products/soups-broth-based.png",
+  "content": [
+    {
+      "title": "About the dish",
+      "content": "Cold soup with vegetables, egg and sausage."
+    },
+    {
+      "title": "What it is calculated from",
+      "items": [
+        "kefir — 1000 g",
+        "water — 300 g",
+        "cucumbers — 400 g",
+        "radish — 200 g",
+        "potato — 300 g",
+        "egg — 220 g",
+        "bologna sausage — 300 g",
+        "green onion — 80 g",
+        "dill — 40 g",
+        "sour cream — 100 g",
+        "salt — 15 g",
+        "cooked yield — 2955 g"
+      ]
+    },
+    {
+      "title": "How accurate it is",
+      "content": "Calories and nutrients are calculated from a typical recipe using USDA food data, adjusted for vitamin losses in cooking. Your dish may differ, mostly because of the amount of oil and meat. If you cook it your own way, create your own food from ingredients."
+    }
+  ]
+}

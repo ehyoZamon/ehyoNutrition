@@ -1,6 +1,6 @@
 {
   "slug": "cream-of-wheat-regular-or-quick-made-with-water-no-added-fat",
-  "name": "Cream of wheat, regular or quick, made with water, no added fat",
+  "name": "Semolina porridge with water",
   "category": "Grits and other cooked cereals",
   "macroTitle": "Macro Nutrients (per 100g)",
   "macroNutrients": [
@@ -204,6 +204,13 @@
       "name": "Omega-9 fatty acids",
       "slug": "omega-9",
       "amount": "0.028 g"
+    }
+  ],
+  "servings": [
+    {
+      "ru": "1 тарелка",
+      "en": "1 bowl",
+      "g": 250
     }
   ]
 }

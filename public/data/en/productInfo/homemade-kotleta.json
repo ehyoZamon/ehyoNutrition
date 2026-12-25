@@ -1,0 +1,28 @@
+{
+  "id": "20041",
+  "title": "Homemade meat patty (kotleta)",
+  "image": "/products/meat.png",
+  "content": [
+    {
+      "title": "About the dish",
+      "content": "Fried minced meat patty with bread and onion."
+    },
+    {
+      "title": "What it is calculated from",
+      "items": [
+        "minced beef — 500 g",
+        "white bread — 100 g",
+        "milk — 100 g",
+        "onion — 80 g",
+        "egg — 55 g",
+        "vegetable oil — 40 g",
+        "salt — 8 g",
+        "cooked yield — 720 g"
+      ]
+    },
+    {
+      "title": "How accurate it is",
+      "content": "Calories and nutrients are calculated from a typical recipe using USDA food data, adjusted for vitamin losses in cooking. Your dish may differ, mostly because of the amount of oil and meat. If you cook it your own way, create your own food from ingredients."
+    }
+  ]
+}

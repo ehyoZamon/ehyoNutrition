@@ -1,0 +1,29 @@
+{
+  "id": "20052",
+  "title": "Vinegret (beetroot salad)",
+  "image": "/products/vegetables.png",
+  "content": [
+    {
+      "title": "About the dish",
+      "content": "Salad of boiled vegetables with oil."
+    },
+    {
+      "title": "What it is calculated from",
+      "items": [
+        "beetroot — 300 g",
+        "potato — 300 g",
+        "carrot — 150 g",
+        "cucumbers — 150 g",
+        "green peas — 150 g",
+        "onion — 80 g",
+        "vegetable oil — 60 g",
+        "salt — 12 g",
+        "cooked yield — 1190 g"
+      ]
+    },
+    {
+      "title": "How accurate it is",
+      "content": "Calories and nutrients are calculated from a typical recipe using USDA food data, adjusted for vitamin losses in cooking. Your dish may differ, mostly because of the amount of oil and meat. If you cook it your own way, create your own food from ingredients."
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "id": "20059",
+  "title": "Lobio",
+  "image": "/products/legumes.png",
+  "content": [
+    {
+      "title": "About the dish",
+      "content": "Beans with onion, walnuts and herbs."
+    },
+    {
+      "title": "What it is calculated from",
+      "items": [
+        "cooked beans — 800 g",
+        "onion — 200 g",
+        "walnuts — 80 g",
+        "vegetable oil — 40 g",
+        "herbs — 40 g",
+        "salt — 11 g",
+        "cooked yield — 1150 g"
+      ]
+    },
+    {
+      "title": "How accurate it is",
+      "content": "Calories and nutrients are calculated from a typical recipe using USDA food data, adjusted for vitamin losses in cooking. Your dish may differ, mostly because of the amount of oil and meat. If you cook it your own way, create your own food from ingredients."
+    }
+  ]
+}

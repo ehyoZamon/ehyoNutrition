@@ -1,0 +1,28 @@
+{
+  "id": "20026",
+  "title": "Shchi (fresh cabbage soup)",
+  "image": "/products/soups-broth-based.png",
+  "content": [
+    {
+      "title": "About the dish",
+      "content": "Cabbage soup with beef."
+    },
+    {
+      "title": "What it is calculated from",
+      "items": [
+        "cabbage — 600 g",
+        "potato — 400 g",
+        "carrot — 150 g",
+        "onion — 150 g",
+        "beef (cooked weight) — 400 g",
+        "vegetable oil — 40 g",
+        "salt — 25 g",
+        "cooked yield — 4000 g"
+      ]
+    },
+    {
+      "title": "How accurate it is",
+      "content": "Calories and nutrients are calculated from a typical recipe using USDA food data, adjusted for vitamin losses in cooking. Your dish may differ, mostly because of the amount of oil and meat. If you cook it your own way, create your own food from ingredients."
+    }
+  ]
+}

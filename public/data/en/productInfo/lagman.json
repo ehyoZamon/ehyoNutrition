@@ -1,0 +1,31 @@
+{
+  "id": "20011",
+  "title": "Lagman",
+  "image": "/products/soups-broth-based.png",
+  "content": [
+    {
+      "title": "About the dish",
+      "content": "Pulled noodles with meat and vegetable sauce."
+    },
+    {
+      "title": "What it is calculated from",
+      "items": [
+        "cooked noodles or pasta — 1400 g",
+        "beef (cooked weight) — 400 g",
+        "onion — 250 g",
+        "carrot — 250 g",
+        "bell pepper — 250 g",
+        "tomatoes — 300 g",
+        "radish — 150 g",
+        "vegetable oil — 100 g",
+        "garlic — 20 g",
+        "salt — 25 g",
+        "cooked yield — 4000 g"
+      ]
+    },
+    {
+      "title": "How accurate it is",
+      "content": "Calories and nutrients are calculated from a typical recipe using USDA food data, adjusted for vitamin losses in cooking. Your dish may differ, mostly because of the amount of oil and meat. If you cook it your own way, create your own food from ingredients."
+    }
+  ]
+}

@@ -36,6 +36,9 @@ import {
 import CaloriesChart from "@/components/statistics/caloriesChart";
 import MealsBreakdown from "@/components/statistics/mealsBreakdown";
 import WaterChart from "@/components/statistics/waterChart";
+import WeightCard from "@/components/statistics/weightCard";
+import { useNutrientName } from "@/lib/useNutrientName";
+import { avoidedFoods, loadAvoidRules } from "@/lib/assistant/memory";
 import { getCatalogProductsByIds, type CatalogProduct } from "@/lib/productsIndex";
 import { useCatalogVersion } from "@/lib/catalog/catalogEvents";
 
@@ -51,6 +54,9 @@ const MEAL_COLORS: Record<MealKey, string> = {
 };
 
 const TOP_PRODUCTS_LIMIT = 5;
+
+// Щепоткой специи норму не закрыть — в советах их не показываем
+const SEASONING = /spice|herb/i;
 
 // Нутриенты ниже этого % попадают в "Needs attention"
 const ATTENTION_THRESHOLD = 50;
@@ -94,6 +100,20 @@ const StatisticsClient = () => {
   );
 
   const dateLocale = locale === "ru" ? ru : enUS;
+
+  const nutrientName = useNutrientName();
+  const [report, setReport] = useState<"idle" | "making" | "empty" | "error">("idle");
+  const makeReport = async () => {
+    setReport("making");
+    try {
+      const { shareMonthReport } = await import("@/lib/report");
+      const done = await shareMonthReport(locale, (slug) => nutrientName({ id: slug, slug, name: slug }));
+      setReport(done ? "idle" : "empty");
+    } catch (e) {
+      console.error("Не удалось сделать отчёт:", e);
+      setReport("error");
+    }
+  };
 
   // Продукты каталога, встречающиеся в записях периода (догружаются вместе со статистикой)
   const [productMap, setProductMap] = useState<Map<number, CatalogProduct>>(() => kept?.products ?? new Map());
@@ -234,8 +254,12 @@ const StatisticsClient = () => {
         .filter((i) => i.percent < ATTENTION_THRESHOLD)
         .sort((a, b) => a.percent - b.percent)
         .slice(0, 3);
-      const lists = await Promise.all(
-        weak.map((w) => getTopProductsForNutrient(w.slug, loc, 3))
+      const top = await Promise.all(weak.map((w) => getTopProductsForNutrient(w.slug, loc, 12)));
+      // Не советуем то, что человек просил не предлагать и что нельзя при беременности
+      const foods = await getCatalogProductsByIds(loc, top.flat().map((p) => p.productId));
+      const avoided = await avoidedFoods(Array.from(foods.values()), loc, await loadAvoidRules(profile));
+      const lists = top.map((list) =>
+        list.filter((p) => !avoided.has(p.productId) && !SEASONING.test(foods.get(p.productId)?.category ?? ""))
       );
       const names: string[] = [];
       for (let i = 0; i < 3; i++) {
@@ -256,7 +280,7 @@ const StatisticsClient = () => {
     return () => {
       cancelled = true;
     };
-  }, [micro, locale]);
+  }, [micro, locale, profile]);
 
   useEffect(() => {
     if (!stats || stats.days.length !== 7 || !profileLoaded) return;
@@ -479,6 +503,26 @@ const StatisticsClient = () => {
               )}
             </>
           )}
+
+          <WeightCard days={range} onChange={() => void getUserProfile().then(setProfile)} />
+
+          <section className={moduleStyles["card"]}>
+            <h2 className={moduleStyles["card-title"]}>{t("reportTitle")}</h2>
+            <p className={moduleStyles["weight-now"]}>{t("reportHint")}</p>
+            <button
+              type="button"
+              className={moduleStyles["report-btn"]}
+              disabled={report === "making"}
+              onClick={() => void makeReport()}
+            >
+              {report === "making" ? t("reportMaking") : t("reportButton")}
+            </button>
+            {(report === "empty" || report === "error") && (
+              <p className={moduleStyles["weight-error"]} role="alert">
+                {t(report === "empty" ? "reportEmpty" : "reportError")}
+              </p>
+            )}
+          </section>
         </div>
       </div>
 

@@ -31,6 +31,7 @@ import {
 } from "@/components/daily-value/dailyValueModule";
 import {
   ASSUMED_DAILY_CALORIES,
+  dailyCaloriesFor,
   DRIGroupKey,
   formatMgAsUnitOf,
   getRecommendedAmountRaw,
@@ -318,6 +319,7 @@ export async function computeDailyValueData(
   if (entries.length === 0 && plannedEntries.length === 0) return emptyDailyValueData();
 
   const ctx = resolveDRIContext(profile);
+  const kcalGoal = dailyCaloriesFor(profile);
 
   const slugByProductId = new Map<number, string>();
   [...entries, ...plannedEntries].forEach((entry) => {
@@ -361,7 +363,7 @@ export async function computeDailyValueData(
   );
 
   const percentForSlug = (slug: string): number | null => {
-    const recommendedMg = getRecommendedMg(driData, slug, ctx, ASSUMED_DAILY_CALORIES);
+    const recommendedMg = getRecommendedMg(driData, slug, ctx, kcalGoal);
     if (recommendedMg === null || recommendedMg <= 0) return null;
     const consumedMg = consumedMgById.get(slug) ?? 0;
     return (consumedMg / recommendedMg) * 100;
@@ -371,7 +373,7 @@ export async function computeDailyValueData(
   // eaten (consumed + planned mg) — used only to derive the "planned"
   // delta below, never shown on its own.
   const projectedPercentForSlug = (slug: string): number | null => {
-    const recommendedMg = getRecommendedMg(driData, slug, ctx, ASSUMED_DAILY_CALORIES);
+    const recommendedMg = getRecommendedMg(driData, slug, ctx, kcalGoal);
     if (recommendedMg === null || recommendedMg <= 0) return null;
     const consumedMg = consumedMgById.get(slug) ?? 0;
     const plannedMg = plannedMgById.get(slug) ?? 0;
@@ -434,7 +436,7 @@ export async function computeDailyValueData(
       const cappedProjected = Math.min(projectedPct ?? pct ?? 0, 100);
       plannedMap[key] = Math.max(0, cappedProjected - cappedPct);
 
-      const ulMg = getULMg(driData, slug, ctx, ASSUMED_DAILY_CALORIES);
+      const ulMg = getULMg(driData, slug, ctx, kcalGoal);
       if (ulMg !== null && ulMg > 0) {
         const consumedMg = consumedMgById.get(slug) ?? 0;
         const isOver = consumedMg > ulMg;
@@ -490,9 +492,9 @@ export async function computeDailyValueData(
     overLimitInfo: mineralOverLimitInfo,
   } = buildSection(mineralItems);
 
-  const caloriesPercent = (consumedCalories / ASSUMED_DAILY_CALORIES) * 100;
+  const caloriesPercent = (consumedCalories / kcalGoal) * 100;
   const caloriesProjectedPercent =
-    ((consumedCalories + plannedCalories) / ASSUMED_DAILY_CALORIES) * 100;
+    ((consumedCalories + plannedCalories) / kcalGoal) * 100;
   const caloriesPlannedPercent = Math.max(
     0,
     Math.min(100, caloriesProjectedPercent) - Math.min(100, caloriesPercent)
@@ -510,7 +512,7 @@ export async function computeDailyValueData(
     // "1850 / 2200" instead of "84%" — see dailyValueModule.tsx's
     // SectionHeader valueLabel.
     caloriesAmount: Math.round(consumedCalories),
-    caloriesGoal: ASSUMED_DAILY_CALORIES,
+    caloriesGoal: kcalGoal,
     caloriesPlannedPercent,
     caloriesPlannedAmount: Math.round(plannedCalories),
     macrosOverallPercent,
@@ -666,6 +668,7 @@ export async function computeNutrientBreakdown(
   plannedEntries: DiaryEntryInput[] = []
 ): Promise<NutrientBreakdownResult> {
   const ctx = resolveDRIContext(profile);
+  const kcalGoal = dailyCaloriesFor(profile);
 
   // Loaded (and the personal daily norm resolved) unconditionally, even
   // with zero entries today — the user's daily norm doesn't depend on
@@ -714,8 +717,8 @@ export async function computeNutrientBreakdown(
   // через localizeAmountString, а не отдельным чтением ru-файла.
   const enDetails = await loadProductDetails("en", slugByProductId.values());
 
-  const recommendedMg = getRecommendedMg(driData, nutrientSlug, ctx, ASSUMED_DAILY_CALORIES);
-  const ulMg = getULMg(driData, nutrientSlug, ctx, ASSUMED_DAILY_CALORIES);
+  const recommendedMg = getRecommendedMg(driData, nutrientSlug, ctx, kcalGoal);
+  const ulMg = getULMg(driData, nutrientSlug, ctx, kcalGoal);
 
   let totalMg = 0;
   const rows: NutrientBreakdownRow[] = [];
@@ -983,4 +986,4 @@ async function computeTopProductsForNutrient(
     if (result.length >= limit) break;
   }
   return result;
-}
+}

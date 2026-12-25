@@ -1,0 +1,26 @@
+{
+  "id": "20022",
+  "title": "Katlama",
+  "image": "/products/grains-and-cereals.png",
+  "content": [
+    {
+      "title": "About the dish",
+      "content": "Layered fried flatbread with onion."
+    },
+    {
+      "title": "What it is calculated from",
+      "items": [
+        "flour — 500 g",
+        "butter — 150 g",
+        "vegetable oil — 80 g",
+        "onion — 150 g",
+        "salt — 10 g",
+        "cooked yield — 1000 g"
+      ]
+    },
+    {
+      "title": "How accurate it is",
+      "content": "Calories and nutrients are calculated from a typical recipe using USDA food data, adjusted for vitamin losses in cooking. Your dish may differ, mostly because of the amount of oil and meat. If you cook it your own way, create your own food from ingredients."
+    }
+  ]
+}

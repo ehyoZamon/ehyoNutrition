@@ -1,0 +1,26 @@
+{
+  "id": "20034",
+  "title": "Vareniki with cottage cheese",
+  "image": "/products/eggs-and-dairy.png",
+  "content": [
+    {
+      "title": "About the dish",
+      "content": "Boiled dumplings with cottage cheese."
+    },
+    {
+      "title": "What it is calculated from",
+      "items": [
+        "flour — 500 g",
+        "egg — 110 g",
+        "cottage cheese — 800 g",
+        "sugar — 80 g",
+        "salt — 8 g",
+        "cooked yield — 1820 g"
+      ]
+    },
+    {
+      "title": "How accurate it is",
+      "content": "Calories and nutrients are calculated from a typical recipe using USDA food data, adjusted for vitamin losses in cooking. Your dish may differ, mostly because of the amount of oil and meat. If you cook it your own way, create your own food from ingredients."
+    }
+  ]
+}

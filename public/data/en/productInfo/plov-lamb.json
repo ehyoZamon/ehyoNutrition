@@ -1,0 +1,29 @@
+{
+  "id": "20001",
+  "title": "Plov with lamb",
+  "image": "/products/grains-and-cereals.png",
+  "content": [
+    {
+      "title": "About the dish",
+      "content": "Rice braised with lamb, carrots and chickpeas."
+    },
+    {
+      "title": "What it is calculated from",
+      "items": [
+        "cooked rice — 2600 g",
+        "carrot — 1000 g",
+        "onion — 300 g",
+        "lamb (cooked weight) — 650 g",
+        "vegetable oil — 250 g",
+        "cooked chickpeas — 100 g",
+        "garlic — 40 g",
+        "salt — 40 g",
+        "cooked yield — 4680 g"
+      ]
+    },
+    {
+      "title": "How accurate it is",
+      "content": "Calories and nutrients are calculated from a typical recipe using USDA food data, adjusted for vitamin losses in cooking. Your dish may differ, mostly because of the amount of oil and meat. If you cook it your own way, create your own food from ingredients."
+    }
+  ]
+}

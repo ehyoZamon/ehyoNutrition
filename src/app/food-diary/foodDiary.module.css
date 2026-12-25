@@ -989,10 +989,75 @@
   cursor: default;
 }
 
+/* ---- Подсказка о сочетании продуктов ---- */
+.food-tip {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  border-radius: 20px;
+  background: var(--color-surface);
+}
+
+.food-tip-text {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 14px 0 14px 16px;
+  font-family: var(--font-family);
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--color-text);
+}
+
+/* ---- Список покупок ---- */
+.shop-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  border-bottom: 1px solid var(--color-border);
+  font-family: var(--font-family);
+  font-size: 15px;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.shop-item input {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--color-primary);
+}
+
+.shop-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.shop-amount {
+  flex-shrink: 0;
+  font-weight: 600;
+}
+
+.shop-item[data-bought] .shop-name,
+.shop-item[data-bought] .shop-amount {
+  color: var(--color-text-muted);
+  text-decoration: line-through;
+}
+
+.tomorrow-shop {
+  flex-basis: 100%;
+  padding-left: 16px;
+  text-align: left;
+}
+
 /* ---- Карточка «Завтра» ---- */
 .tomorrow-card {
   width: 100%;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   padding: 8px 10px 8px 0;
@@ -1078,6 +1143,7 @@
 
 .plan-summary-actions {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   margin: 2px -8px 0;
 }

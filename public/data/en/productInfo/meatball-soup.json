@@ -1,0 +1,28 @@
+{
+  "id": "20031",
+  "title": "Meatball soup",
+  "image": "/products/soups-broth-based.png",
+  "content": [
+    {
+      "title": "About the dish",
+      "content": "Soup with meatballs and potatoes."
+    },
+    {
+      "title": "What it is calculated from",
+      "items": [
+        "minced beef — 400 g",
+        "potato — 500 g",
+        "carrot — 150 g",
+        "onion — 150 g",
+        "cooked rice — 150 g",
+        "vegetable oil — 30 g",
+        "salt — 22 g",
+        "cooked yield — 3500 g"
+      ]
+    },
+    {
+      "title": "How accurate it is",
+      "content": "Calories and nutrients are calculated from a typical recipe using USDA food data, adjusted for vitamin losses in cooking. Your dish may differ, mostly because of the amount of oil and meat. If you cook it your own way, create your own food from ingredients."
+    }
+  ]
+}

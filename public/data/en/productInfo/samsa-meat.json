@@ -1,0 +1,26 @@
+{
+  "id": "20008",
+  "title": "Samsa with meat",
+  "image": "/products/meat.png",
+  "content": [
+    {
+      "title": "About the dish",
+      "content": "Flaky baked pastries with meat and onion."
+    },
+    {
+      "title": "What it is calculated from",
+      "items": [
+        "flour — 500 g",
+        "butter — 150 g",
+        "minced beef — 500 g",
+        "onion — 500 g",
+        "salt — 15 g",
+        "cooked yield — 1620 g"
+      ]
+    },
+    {
+      "title": "How accurate it is",
+      "content": "Calories and nutrients are calculated from a typical recipe using USDA food data, adjusted for vitamin losses in cooking. Your dish may differ, mostly because of the amount of oil and meat. If you cook it your own way, create your own food from ingredients."
+    }
+  ]
+}

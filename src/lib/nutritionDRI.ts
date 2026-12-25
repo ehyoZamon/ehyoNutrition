@@ -15,6 +15,7 @@
 //      catalog SQLite DB (shared with VitaminDetailSheet.tsx).
 
 import { queryVitaminDRI } from "@/lib/catalog/catalogQueries";
+import { estimateDailyKcal, lifeStageOf, type Activity, type LifeStage } from "@/lib/userProfile";
 
 export type DRIGroupKey = "Children" | "Male" | "Female";
 
@@ -46,6 +47,9 @@ export type SimpleUserProfile = {
   // (amino acids: "14 mg/kg/day") into a final per-day amount. When missing,
   // the entry's referenceWeightKg from vitaminDRI.json is used instead.
   weightKg?: number;
+  heightCm?: number;
+  activity?: Activity;
+  lifeStage?: LifeStage;
 };
 
 // Reference diet used (a) as the denominator for the "Calories" ring and
@@ -53,6 +57,44 @@ export type SimpleUserProfile = {
 // into grams — the same 2,000 kcal reference the FDA's %DV is built on, so
 // behaviour for those two cases matches what the app showed before.
 export const ASSUMED_DAILY_CALORIES = 2000;
+
+/** Ориентир калорий для этого человека; 2000 — если профиль не заполнен или ему нет 18. */
+export const dailyCaloriesFor = (profile: SimpleUserProfile | null): number =>
+  estimateDailyKcal(profile) ?? ASSUMED_DAILY_CALORIES;
+
+// Нормы для беременных и кормящих: RDA/AI из Dietary Reference Intakes (NASEM).
+// Пара значений — «до 18 лет / 19–50 лет». Чего здесь нет, берётся из обычной
+// строки vitaminDRI.json; верхние пределы (UL) у взрослых те же.
+type StageNorm = string | [teen: string, adult: string];
+const STAGE_NORMS: Record<"pregnant" | "lactating", Record<string, StageNorm>> = {
+  pregnant: {
+    "vitamin-a": ["0.75 mg", "0.77 mg"], "vitamin-c": ["80 mg", "85 mg"], "vitamin-b1": "1.4 mg",
+    "vitamin-b2": "1.4 mg", "vitamin-b3": "18 mg", "vitamin-b5": "6 mg", "vitamin-b6": "1.9 mg",
+    "vitamin-b9": "600 mcg", "vitamin-b12": "2.6 mcg", choline: "450 mg", copper: "1,000 mcg",
+    iodine: "220 mcg", iron: "27 mg", magnesium: ["400 mg", "350 mg"], manganese: "2.0 mg",
+    molybdenum: "50 mcg", selenium: "60 mcg", zinc: ["12 mg", "11 mg"], potassium: ["2,600 mg", "2,900 mg"],
+    fiber: "28 g", protein: "71 g", carbohydrates: "175 g", "alpha-linolenic-acid": "1.4 g", "omega-6": "13 g",
+  },
+  lactating: {
+    "vitamin-a": ["1.2 mg", "1.3 mg"], "vitamin-c": ["115 mg", "120 mg"], "vitamin-e": "19 mg",
+    "vitamin-b1": "1.4 mg", "vitamin-b2": "1.6 mg", "vitamin-b3": "17 mg", "vitamin-b5": "7 mg",
+    "vitamin-b6": "2.0 mg", "vitamin-b7": "35 mcg", "vitamin-b9": "500 mcg", "vitamin-b12": "2.8 mcg",
+    choline: "550 mg", copper: "1,300 mcg", iodine: "290 mcg", iron: ["10 mg", "9 mg"],
+    magnesium: ["360 mg", "310 mg"], manganese: "2.6 mg", molybdenum: "50 mcg", selenium: "70 mcg",
+    zinc: ["13 mg", "12 mg"], potassium: ["2,500 mg", "2,800 mg"], fiber: "29 g", protein: "71 g",
+    carbohydrates: "210 g", "alpha-linolenic-acid": "1.3 g", "omega-6": "13 g",
+  },
+};
+const TEEN_AGE_LABEL = "Teens (14-18 years)";
+const STAGE_AGE_LABELS = new Set([TEEN_AGE_LABEL, "Adults (19-30 years)", "Middle-aged (31-50 years)"]);
+
+function stageNorm(slug: string, ctx: AgeBracket): string | null {
+  if (!ctx.lifeStage || ctx.group !== "Female" || !STAGE_AGE_LABELS.has(ctx.ageLabel)) return null;
+  const norm = STAGE_NORMS[ctx.lifeStage === "lactating" ? "lactating" : "pregnant"][slug];
+  if (!norm) return null;
+  if (slug === "magnesium" && ctx.ageLabel.startsWith("Middle")) return ctx.lifeStage === "lactating" ? "320 mg" : "360 mg";
+  return typeof norm === "string" ? norm : norm[ctx.ageLabel === TEEN_AGE_LABEL ? 0 : 1];
+}
 
 /* ------------------------------------------------------------------ */
 /* 1. Age / gender -> DRI group + age-bracket label                    */
@@ -70,6 +112,8 @@ export type AgeBracket = {
   // The user's own weight in kg, when the profile has one. Undefined otherwise
   // — per-kg DRI values then fall back to the entry's referenceWeightKg.
   weightKg?: number;
+  /** Беременность или кормление: часть норм выше обычных */
+  lifeStage?: LifeStage;
 };
 
 function profileWeightKg(profile: SimpleUserProfile): number | undefined {
@@ -138,6 +182,7 @@ export function resolveDRIContext(profile: SimpleUserProfile | null): AgeBracket
     ageLabel: bracket.label,
     gender: profile.gender,
     weightKg: profileWeightKg(profile),
+    lifeStage: lifeStageOf(profile),
   };
 }
 
@@ -387,7 +432,7 @@ export function getRecommendedMg(
 ): number | null {
   const entry = driData[slug];
   if (!entry) return null;
-  const raw = pickRecommendedRaw(entry.DRI?.[ctx.group]?.[ctx.ageLabel]);
+  const raw = stageNorm(entry.slug || slug, ctx) ?? pickRecommendedRaw(entry.DRI?.[ctx.group]?.[ctx.ageLabel]);
   if (!raw) return null;
   return parseAmountToMg(
     resolvePerKg(raw, ctx, entry.referenceWeightKg?.[ctx.group]?.[ctx.ageLabel]),
@@ -434,7 +479,7 @@ export function getRecommendedAmountRaw(
 ): string | null {
   const entry = driData[slug];
   if (!entry) return null;
-  const raw = pickRecommendedRaw(entry.DRI?.[ctx.group]?.[ctx.ageLabel]);
+  const raw = stageNorm(entry.slug || slug, ctx) ?? pickRecommendedRaw(entry.DRI?.[ctx.group]?.[ctx.ageLabel]);
   if (!raw) return null;
   return resolveGenderedAmount(
     resolvePerKg(raw, ctx, entry.referenceWeightKg?.[ctx.group]?.[ctx.ageLabel]),
@@ -510,4 +555,4 @@ export function loadVitaminDRI(): Promise<DRIData> {
     });
   }
   return driPromise;
-}
+}

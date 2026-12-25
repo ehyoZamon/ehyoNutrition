@@ -1,0 +1,31 @@
+{
+  "id": "20060",
+  "title": "Fried pie with potato (pirozhok)",
+  "image": "/products/grains-and-cereals.png",
+  "content": [
+    {
+      "title": "About the dish",
+      "content": "Fried yeast dough pie with potato."
+    },
+    {
+      "title": "What it is calculated from",
+      "items": [
+        "flour — 500 g",
+        "milk — 250 g",
+        "butter — 40 g",
+        "egg — 55 g",
+        "sugar — 20 g",
+        "yeast — 8 g",
+        "potato — 600 g",
+        "onion — 100 g",
+        "vegetable oil — 80 g",
+        "salt — 14 g",
+        "cooked yield — 1520 g"
+      ]
+    },
+    {
+      "title": "How accurate it is",
+      "content": "Calories and nutrients are calculated from a typical recipe using USDA food data, adjusted for vitamin losses in cooking. Your dish may differ, mostly because of the amount of oil and meat. If you cook it your own way, create your own food from ingredients."
+    }
+  ]
+}

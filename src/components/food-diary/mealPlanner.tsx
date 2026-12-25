@@ -272,23 +272,27 @@ export function TomorrowCard({
   version,
   onOpenDay,
   onPlan,
+  onShop,
 }: {
   today: Date;
   /** меняется при любом изменении дневника */
   version: number;
   onOpenDay: (date: Date) => void;
   onPlan: () => void;
+  onShop: () => void;
 }) {
   const t = useTranslations("FoodDiary");
   const locale = useLocale();
-  const [plan, setPlan] = useState<{ count: number; kcal: number } | null>(null);
+  const [plan, setPlan] = useState<{ count: number; kcal: number; any: boolean } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     const key = ymd(addDays(today, 1));
-    getMealPlan(key, key, locale)
-      .then(([day]) => {
-        if (!cancelled) setPlan({ count: day?.items.length ?? 0, kcal: day?.kcal ?? 0 });
+    getMealPlan(ymd(today), ymd(addDays(today, PLAN_HORIZON_DAYS - 1)), locale)
+      .then((days) => {
+        if (cancelled) return;
+        const day = days.find((d) => d.date === key);
+        setPlan({ count: day?.items.length ?? 0, kcal: day?.kcal ?? 0, any: days.some((d) => d.items.length > 0) });
       })
       .catch((e) => console.error("Не удалось загрузить план на завтра:", e));
     return () => {
@@ -315,6 +319,11 @@ export function TomorrowCard({
       <button type="button" className={styles["soft-btn"]} onClick={onPlan}>
         {t("makePlan")}
       </button>
+      {plan.any && (
+        <button type="button" className={`${styles["link-btn"]} ${styles["tomorrow-shop"]}`} onClick={onShop}>
+          {t("shopTitle")}
+        </button>
+      )}
     </div>
   );
 }
@@ -480,6 +489,7 @@ export function PlanDayView<T extends PlannedDish>({
   onRemove,
   onClear,
   onRepeat,
+  onShop,
   onPlanMore,
   onSaved,
 }: {
@@ -493,6 +503,7 @@ export function PlanDayView<T extends PlannedDish>({
   onRemove: (entry: T) => void;
   onClear: () => void;
   onRepeat: () => void;
+  onShop: () => void;
   onPlanMore: () => void;
   onSaved: (snapshot: PlanSnapshot, days: number) => void;
 }) {
@@ -568,6 +579,9 @@ export function PlanDayView<T extends PlannedDish>({
             </div>
           ) : null}
           <div className={styles["plan-summary-actions"]}>
+            <button type="button" className={styles["link-btn"]} onClick={onShop}>
+              {t("shopTitle")}
+            </button>
             <button type="button" className={styles["link-btn"]} onClick={onRepeat}>
               {t("repeatDay")}
             </button>

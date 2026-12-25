@@ -1,0 +1,27 @@
+{
+  "id": "20043",
+  "title": "Beef goulash, home style",
+  "image": "/products/meat.png",
+  "content": [
+    {
+      "title": "About the dish",
+      "content": "Beef braised in gravy."
+    },
+    {
+      "title": "What it is calculated from",
+      "items": [
+        "beef (cooked weight) — 500 g",
+        "onion — 200 g",
+        "tomatoes — 150 g",
+        "flour — 30 g",
+        "vegetable oil — 50 g",
+        "salt — 10 g",
+        "cooked yield — 950 g"
+      ]
+    },
+    {
+      "title": "How accurate it is",
+      "content": "Calories and nutrients are calculated from a typical recipe using USDA food data, adjusted for vitamin losses in cooking. Your dish may differ, mostly because of the amount of oil and meat. If you cook it your own way, create your own food from ingredients."
+    }
+  ]
+}

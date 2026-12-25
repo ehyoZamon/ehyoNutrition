@@ -16,17 +16,34 @@ import { midSentence, useNutrientName } from "@/lib/useNutrientName";
 import { AnalyticsEvent, track } from "@/lib/analytics";
 import { openDiaryDate } from "@/lib/reminderEvents";
 import { ChatError, askAssistant, isChatConfigured } from "@/lib/assistant/agent";
-import { loadInsight, localHint, type LocalHint } from "@/lib/assistant/diaryInsight";
+import {
+  buildWeeklyLetter,
+  isLetterRead,
+  loadInsight,
+  localHint,
+  markLetterRead,
+  type LocalHint,
+  type WeeklyLetter,
+} from "@/lib/assistant/diaryInsight";
 import { loadMemory, removeMemory, type MemoryItem, type MemoryKind } from "@/lib/assistant/memory";
 import type { ActionCard } from "@/lib/assistant/tools";
 import styles from "./chatAssistant.module.css";
 
 type Card = Omit<ActionCard, "undo"> & { undone?: boolean };
-type Message = { id: string; role: "user" | "assistant"; text: string; cards?: Card[]; actions?: string[] };
+type Message = {
+  id: string;
+  role: "user" | "assistant";
+  text: string;
+  cards?: Card[];
+  actions?: string[];
+  /** Письмо о неделе: составлено на телефоне из дневника. suggest — кнопка с готовым вопросом под ним */
+  letter?: { suggest?: string };
+};
 type Consent = "full" | "none" | null;
 
 const STORAGE_KEY = "assistant_chat";
-const CONSENT_KEY = "assistant_consent";
+// Состав сводки изменился (активность, беременность, история веса) — спрашиваем заново
+const CONSENT_KEY = "assistant_consent_2";
 const MAX_INPUT = 1000;
 const MAX_STORED = 40;
 
@@ -82,6 +99,8 @@ const TEXT = {
       log_food: "Записываю в дневник…",
       delete_entries: "Удаляю записи…",
       log_water: "Записываю воду…",
+      log_weight: "Записываю вес…",
+      shopping_list: "Собираю список покупок…",
       remember: "Запоминаю…",
       forget: "Обновляю память…",
     } as Record<string, string>,
@@ -93,12 +112,25 @@ const TEXT = {
       day_limit: "На сегодня запас ответов закончился. Попробуй позже, а дневник и план работают как обычно.",
       other: "Не получилось ответить. Попробуй ещё раз.",
     } as Record<string, string>,
+    letter: {
+      title: (range: string) => `Письмо о твоей неделе, ${range}`,
+      facts: (days: number, kcal: string) => `Записи есть за ${ru_(days, "день", "дня", "дней")} из 7, в среднем ${kcal} ккал в день.`,
+      better: "Стало лучше",
+      worse: "Стало меньше, чем неделей раньше",
+      low: "Чего не хватало",
+      ofNorm: "нормы",
+      allGood: "Всего хватало, так держать.",
+      goal: "Одна цель на эту неделю",
+      goalText: (n: string, foods: string) => `${n}. Проще всего добавить: ${foods}.`,
+      suggest: (n: string) => `Составь план на неделю, чтобы хватало: ${n}`,
+    },
     retry: "Повторить",
     doneWithoutText: "Готово, записал.",
     card: {
       plan: (n: number) => `План записан: ${ru_(n, "день", "дня", "дней")}`,
       diary: (n: number) => `Записано в дневник: ${ru_(n, "продукт", "продукта", "продуктов")}`,
       water: (n: number) => `Вода: +${n} мл`,
+      weight: () => "Вес записан",
       memory: () => "Запомнил",
       removed: () => "Удалено",
     },
@@ -110,7 +142,7 @@ const TEXT = {
     meals: { breakfast: "Завтрак", lunch: "Обед", dinner: "Ужин", snacks: "Перекусы" } as Record<string, string>,
     consentTitle: "Сначала договоримся о данных",
     consent: [
-      "Чтобы отвечать по делу, я отправляю ИИ-сервису твой вопрос и сводку: что ты ел, калории и нутриенты, пол, возраст, вес, рост и то, что ты просил запомнить.",
+      "Чтобы отвечать по делу, я отправляю ИИ-сервису твой вопрос и сводку: что ты ел, калории и нутриенты, пол, возраст, рост, вес и его историю, активность, беременность или кормление, если они указаны, и то, что ты просил запомнить.",
       "Имя и дату рождения я не отправляю. Память хранится только на телефоне. Подробнее — в Настройках, «Политика конфиденциальности».",
     ],
     allow: "Разрешить",
@@ -174,6 +206,8 @@ const TEXT = {
       log_food: "Writing to the diary…",
       delete_entries: "Deleting entries…",
       log_water: "Logging water…",
+      log_weight: "Saving your weight…",
+      shopping_list: "Making the shopping list…",
       remember: "Remembering…",
       forget: "Updating memory…",
     } as Record<string, string>,
@@ -185,12 +219,25 @@ const TEXT = {
       day_limit: "No more answers left for today. Try later; the diary and plan work as usual.",
       other: "Couldn't reply. Please try again.",
     } as Record<string, string>,
+    letter: {
+      title: (range: string) => `A letter about your week, ${range}`,
+      facts: (days: number, kcal: string) => `You logged ${days} of 7 days, ${kcal} kcal a day on average.`,
+      better: "Got better",
+      worse: "Lower than the week before",
+      low: "What was missing",
+      ofNorm: "of the norm",
+      allGood: "You got enough of everything. Keep going.",
+      goal: "One goal for this week",
+      goalText: (n: string, foods: string) => `${n}. The easiest foods to add: ${foods}.`,
+      suggest: (n: string) => `Plan my week so that I get enough of this: ${n}`,
+    },
     retry: "Retry",
     doneWithoutText: "Done, saved.",
     card: {
       plan: (n: number) => `Plan saved: ${en_(n, "day", "days")}`,
       diary: (n: number) => `Added to the diary: ${en_(n, "food", "foods")}`,
       water: (n: number) => `Water: +${n} ml`,
+      weight: () => "Weight saved",
       memory: () => "Remembered",
       removed: () => "Removed",
     },
@@ -202,7 +249,7 @@ const TEXT = {
     meals: { breakfast: "Breakfast", lunch: "Lunch", dinner: "Dinner", snacks: "Snacks" } as Record<string, string>,
     consentTitle: "First, about your data",
     consent: [
-      "To give useful answers, I send an AI service your question and a summary: what you ate, calories and nutrients, gender, age, weight, height, and what you asked me to remember.",
+      "To give useful answers, I send an AI service your question and a summary: what you ate, calories and nutrients, gender, age, height, weight and its history, activity, pregnancy or breastfeeding if you set them, and what you asked me to remember.",
       "I don't send your name or date of birth. Memory is stored only on your phone. More in Settings, Privacy policy.",
     ],
     allow: "Allow",
@@ -218,6 +265,36 @@ const TEXT = {
   },
 };
 type Texts = (typeof TEXT)["ru"];
+
+/** Письмо о неделе обычным текстом сообщения. */
+function letterMessage(letter: WeeklyLetter, L: Texts, locale: string, name: (slug: string) => string): Message {
+  const T = L.letter;
+  const dateLocale = locale === "ru" ? ru : enUS;
+  const sameMonth = letter.from.getMonth() === letter.to.getMonth();
+  const range =
+    locale === "ru"
+      ? `${format(letter.from, sameMonth ? "d" : "d MMMM", { locale: dateLocale })}–${format(letter.to, "d MMMM", { locale: dateLocale })}`
+      : `${format(letter.from, "MMMM d", { locale: dateLocale })}–${format(letter.to, sameMonth ? "d" : "MMMM d", { locale: dateLocale })}`;
+  const change = (c: { slug: string; was: number; now: number }) => `- ${name(c.slug)}: ${c.was}% → ${c.now}%`;
+  const lines = [
+    `**${T.title(range)}**`,
+    T.facts(letter.loggedDays, letter.kcal.toLocaleString(locale)),
+    ...(letter.better.length ? [`**${T.better}**`, ...letter.better.map(change)] : []),
+    ...(letter.worse.length ? [`**${T.worse}**`, ...letter.worse.map(change)] : []),
+    ...(letter.low.length
+      ? [`**${T.low}**`, ...letter.low.map((l) => `- ${name(l.slug)}: ${l.percent}% ${T.ofNorm}`)]
+      : [T.allGood]),
+    ...(letter.goal
+      ? [`**${T.goal}**`, T.goalText(name(letter.goal.slug), letter.goal.foods.join(", "))]
+      : []),
+  ];
+  return {
+    id: `letter-${letter.week}`,
+    role: "assistant",
+    text: lines.join("\n"),
+    letter: letter.goal ? { suggest: T.suggest(midSentence(name(letter.goal.slug))) } : {},
+  };
+}
 
 const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
@@ -514,6 +591,26 @@ export default function ChatSheet({
     };
   }, [open, locale]);
 
+  // Раз в неделю — письмо о прошедшей неделе. Считается на телефоне и модели
+  // передаётся, только если человек разрешил доступ к дневнику (см. run).
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    const deliver = async () => {
+      if (isLetterRead()) return;
+      const letter = await buildWeeklyLetter(locale);
+      if (cancelled || !letter) return;
+      const message = letterMessage(letter, L, locale, (slug) => nutrientName({ id: slug, slug, name: slug }));
+      markLetterRead(letter.week);
+      setMessages((list) => (list.some((m) => m.id === message.id) ? list : [...list, message]));
+    };
+    deliver().catch((e) => console.error("[assistant] letter:", e));
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- раз за открытие чата
+  }, [open, locale]);
+
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
@@ -540,7 +637,7 @@ export default function ChatSheet({
     setStatus("thinking");
     try {
       const reply = await askAssistant({
-        history,
+        history: consent === "full" ? history : history.filter((m) => !m.letter),
         locale,
         page: pageName(pathname, L),
         withDiary: consent === "full",
@@ -768,6 +865,13 @@ export default function ChatSheet({
                         onOpen={openDay}
                       />
                     ))}
+                    {m.letter?.suggest && ready && !busy && m === messages[messages.length - 1] && (
+                      <div className={styles["chips"]}>
+                        <button type="button" className={styles["chip"]} onClick={() => send(m.letter!.suggest!)}>
+                          {m.letter.suggest}
+                        </button>
+                      </div>
+                    )}
                   </Fragment>
                 ))}
 

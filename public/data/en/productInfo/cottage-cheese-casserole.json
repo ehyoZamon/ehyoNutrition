@@ -1,0 +1,27 @@
+{
+  "id": "20037",
+  "title": "Cottage cheese casserole",
+  "image": "/products/eggs-and-dairy.png",
+  "content": [
+    {
+      "title": "About the dish",
+      "content": "Baked cottage cheese with egg and semolina."
+    },
+    {
+      "title": "What it is calculated from",
+      "items": [
+        "cottage cheese — 500 g",
+        "egg — 110 g",
+        "semolina — 40 g",
+        "sugar — 60 g",
+        "sour cream — 50 g",
+        "butter — 10 g",
+        "cooked yield — 680 g"
+      ]
+    },
+    {
+      "title": "How accurate it is",
+      "content": "Calories and nutrients are calculated from a typical recipe using USDA food data, adjusted for vitamin losses in cooking. Your dish may differ, mostly because of the amount of oil and meat. If you cook it your own way, create your own food from ingredients."
+    }
+  ]
+}

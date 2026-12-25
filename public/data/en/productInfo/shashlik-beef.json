@@ -1,0 +1,24 @@
+{
+  "id": "20067",
+  "title": "Beef shashlik",
+  "image": "/products/meat.png",
+  "content": [
+    {
+      "title": "About the dish",
+      "content": "Beef grilled over coals."
+    },
+    {
+      "title": "What it is calculated from",
+      "items": [
+        "beef (cooked weight) — 1000 g",
+        "onion — 100 g",
+        "salt — 10 g",
+        "cooked yield — 1050 g"
+      ]
+    },
+    {
+      "title": "How accurate it is",
+      "content": "Calories and nutrients are calculated from a typical recipe using USDA food data, adjusted for vitamin losses in cooking. Your dish may differ, mostly because of the amount of oil and meat. If you cook it your own way, create your own food from ingredients."
+    }
+  ]
+}

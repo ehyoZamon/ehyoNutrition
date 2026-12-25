@@ -1,0 +1,26 @@
+{
+  "id": "20021",
+  "title": "Non (tandoor flatbread)",
+  "image": "/products/yeast-breads.png",
+  "content": [
+    {
+      "title": "About the dish",
+      "content": "Yeast flatbread baked in a tandoor."
+    },
+    {
+      "title": "What it is calculated from",
+      "items": [
+        "flour — 1000 g",
+        "yeast — 10 g",
+        "milk — 150 g",
+        "butter — 20 g",
+        "salt — 18 g",
+        "cooked yield — 1500 g"
+      ]
+    },
+    {
+      "title": "How accurate it is",
+      "content": "Calories and nutrients are calculated from a typical recipe using USDA food data, adjusted for vitamin losses in cooking. Your dish may differ, mostly because of the amount of oil and meat. If you cook it your own way, create your own food from ingredients."
+    }
+  ]
+}

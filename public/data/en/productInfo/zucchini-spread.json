@@ -1,0 +1,27 @@
+{
+  "id": "20058",
+  "title": "Zucchini spread",
+  "image": "/products/vegetables.png",
+  "content": [
+    {
+      "title": "About the dish",
+      "content": "Stewed courgettes with carrots and tomatoes."
+    },
+    {
+      "title": "What it is calculated from",
+      "items": [
+        "courgettes — 1000 g",
+        "carrot — 150 g",
+        "onion — 150 g",
+        "tomatoes — 200 g",
+        "vegetable oil — 80 g",
+        "salt — 10 g",
+        "cooked yield — 1000 g"
+      ]
+    },
+    {
+      "title": "How accurate it is",
+      "content": "Calories and nutrients are calculated from a typical recipe using USDA food data, adjusted for vitamin losses in cooking. Your dish may differ, mostly because of the amount of oil and meat. If you cook it your own way, create your own food from ingredients."
+    }
+  ]
+}

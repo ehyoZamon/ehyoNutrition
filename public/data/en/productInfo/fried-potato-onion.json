@@ -1,0 +1,25 @@
+{
+  "id": "20046",
+  "title": "Fried potatoes with onion",
+  "image": "/products/vegetables.png",
+  "content": [
+    {
+      "title": "About the dish",
+      "content": "Potatoes fried in oil with onion."
+    },
+    {
+      "title": "What it is calculated from",
+      "items": [
+        "potato — 1000 g",
+        "onion — 100 g",
+        "vegetable oil — 90 g",
+        "salt — 9 g",
+        "cooked yield — 900 g"
+      ]
+    },
+    {
+      "title": "How accurate it is",
+      "content": "Calories and nutrients are calculated from a typical recipe using USDA food data, adjusted for vitamin losses in cooking. Your dish may differ, mostly because of the amount of oil and meat. If you cook it your own way, create your own food from ingredients."
+    }
+  ]
+}

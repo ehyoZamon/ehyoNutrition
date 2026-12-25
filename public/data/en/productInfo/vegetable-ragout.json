@@ -1,0 +1,29 @@
+{
+  "id": "20057",
+  "title": "Vegetable ragout",
+  "image": "/products/vegetables.png",
+  "content": [
+    {
+      "title": "About the dish",
+      "content": "Stewed courgettes, eggplant and potatoes."
+    },
+    {
+      "title": "What it is calculated from",
+      "items": [
+        "potato — 400 g",
+        "courgettes — 350 g",
+        "eggplant — 250 g",
+        "bell pepper — 200 g",
+        "tomatoes — 300 g",
+        "onion — 150 g",
+        "vegetable oil — 60 g",
+        "salt — 13 g",
+        "cooked yield — 1450 g"
+      ]
+    },
+    {
+      "title": "How accurate it is",
+      "content": "Calories and nutrients are calculated from a typical recipe using USDA food data, adjusted for vitamin losses in cooking. Your dish may differ, mostly because of the amount of oil and meat. If you cook it your own way, create your own food from ingredients."
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 {
   "slug": "lean-beef",
-  "name": "Lean Beef",
+  "name": "Lean beef, cooked",
   "category": "Beef Products",
   "macroTitle": "Macro Nutrients (per 100g)",
   "macroNutrients": [
@@ -8,13 +8,13 @@
       "id": "calories",
       "name": "Calories",
       "slug": "",
-      "amount": "291 kcal"
+      "amount": "216 kcal"
     },
     {
       "id": "protein",
       "name": "Protein",
       "slug": "protein",
-      "amount": "17.3 g"
+      "amount": "28 g"
     },
     {
       "id": "carbohydrates",
@@ -26,7 +26,7 @@
       "id": "fats",
       "name": "Fats",
       "slug": "fats",
-      "amount": "24 g"
+      "amount": "11.3 g"
     },
     {
       "id": "fiber",
@@ -38,34 +38,58 @@
   "microTitle": "Micro Nutrients (per 100g)",
   "microNutrients": [
     {
+      "id": "vitamin-c",
+      "name": "Vitamin C",
+      "slug": "vitamin-c",
+      "amount": "0 mg"
+    },
+    {
+      "id": "vitamin-d",
+      "name": "Vitamin D",
+      "slug": "vitamin-d",
+      "amount": "0.2 mcg"
+    },
+    {
+      "id": "vitamin-a",
+      "name": "Vitamin A",
+      "slug": "vitamin-a",
+      "amount": "1 mcg RAE"
+    },
+    {
+      "id": "vitamin-e",
+      "name": "Vitamin E",
+      "slug": "vitamin-e",
+      "amount": "0.29 mg"
+    },
+    {
+      "id": "vitamin-k",
+      "name": "Vitamin K",
+      "slug": "vitamin-k",
+      "amount": "1.6 mcg"
+    },
+    {
       "id": "vitamin-b1",
       "name": "Vitamin B1",
       "slug": "vitamin-b1",
-      "amount": "0.08 mg"
+      "amount": "0.064 mg"
     },
     {
       "id": "vitamin-b2",
       "name": "Vitamin B2",
       "slug": "vitamin-b2",
-      "amount": "0.16 mg"
+      "amount": "0.191 mg"
     },
     {
       "id": "vitamin-b3",
       "name": "Vitamin B3",
       "slug": "vitamin-b3",
-      "amount": "3.54 mg"
-    },
-    {
-      "id": "vitamin-b5",
-      "name": "Vitamin B5",
-      "slug": "vitamin-b5",
-      "amount": "0.32 mg"
+      "amount": "7.18 mg"
     },
     {
       "id": "vitamin-b6",
       "name": "Vitamin B6",
       "slug": "vitamin-b6",
-      "amount": "0.33 mg"
+      "amount": "0.664 mg"
     },
     {
       "id": "vitamin-b9",
@@ -77,163 +101,116 @@
       "id": "vitamin-b12",
       "name": "Vitamin B12",
       "slug": "vitamin-b12",
-      "amount": "2.67 mcg"
-    },
-    {
-      "id": "histidine",
-      "name": "Histidine",
-      "slug": "histidine",
-      "amount": "0.58 g"
-    },
-    {
-      "id": "isoleucine",
-      "name": "Isoleucine",
-      "slug": "isoleucine",
-      "amount": "0.77 g"
-    },
-    {
-      "id": "leucine",
-      "name": "Leucine",
-      "slug": "leucine",
-      "amount": "1.38 g"
-    },
-    {
-      "id": "lysine",
-      "name": "Lysine",
-      "slug": "lysine",
-      "amount": "1.44 g"
-    },
-    {
-      "id": "methionine",
-      "name": "Methionine",
-      "slug": "methionine",
-      "amount": "0.43 g"
-    },
-    {
-      "id": "phenylalanine",
-      "name": "Phenylalanine",
-      "slug": "phenylalanine",
-      "amount": "0.67 g"
-    },
-    {
-      "id": "threonine",
-      "name": "Threonine",
-      "slug": "threonine",
-      "amount": "0.75 g"
-    },
-    {
-      "id": "tryptophan",
-      "name": "Tryptophan",
-      "slug": "tryptophan",
-      "amount": "0.2 g"
-    },
-    {
-      "id": "valine",
-      "name": "Valine",
-      "slug": "valine",
-      "amount": "0.84 g"
+      "amount": "1.82 mcg"
     },
     {
       "id": "alpha-linolenic-acid",
       "name": "Alpha-Linolenic Acid",
       "slug": "alpha-linolenic-acid",
-      "amount": "0.24 g"
+      "amount": "0.053 g"
+    },
+    {
+      "id": "epa-dha",
+      "name": "EPA & DHA",
+      "slug": "epa-dha",
+      "amount": "0.002 g"
     },
     {
       "id": "calcium",
       "name": "Calcium",
       "slug": "calcium",
-      "amount": "8 mg"
+      "amount": "15 mg"
     },
     {
       "id": "phosphorus",
       "name": "Phosphorus",
       "slug": "phosphorus",
-      "amount": "154 mg"
+      "amount": "220 mg"
     },
     {
       "id": "magnesium",
       "name": "Magnesium",
       "slug": "magnesium",
-      "amount": "17 mg"
+      "amount": "23 mg"
     },
     {
       "id": "sodium",
       "name": "Sodium",
       "slug": "sodium",
-      "amount": "59 mg"
+      "amount": "361 mg"
     },
     {
       "id": "potassium",
       "name": "Potassium",
       "slug": "potassium",
-      "amount": "267 mg"
-    },
-    {
-      "id": "fluoride",
-      "name": "Fluoride",
-      "slug": "fluoride",
-      "amount": "22.4 mcg"
+      "amount": "305 mg"
     },
     {
       "id": "iron",
       "name": "Iron",
       "slug": "iron",
-      "amount": "1.83 mg"
+      "amount": "2.3 mg"
     },
     {
       "id": "zinc",
       "name": "Zinc",
       "slug": "zinc",
-      "amount": "3.57 mg"
+      "amount": "4.68 mg"
     },
     {
       "id": "copper",
       "name": "Copper",
       "slug": "copper",
-      "amount": "0.07 mg"
-    },
-    {
-      "id": "manganese",
-      "name": "Manganese",
-      "slug": "manganese",
-      "amount": "0.01 mg"
+      "amount": "0.075 mg"
     },
     {
       "id": "selenium",
       "name": "Selenium",
       "slug": "selenium",
-      "amount": "18.1 mcg"
+      "amount": "27.7 mcg"
     },
     {
-      "id": "omega-6-fatty-acids",
+      "id": "lutein",
+      "name": "Lutein",
+      "slug": "lutein",
+      "amount": "0 mcg"
+    },
+    {
+      "id": "beta-carotene",
+      "name": "Beta-carotene",
+      "slug": "beta-carotene",
+      "amount": "0 mcg"
+    },
+    {
+      "id": "lycopene",
+      "name": "Lycopene",
+      "slug": "lycopene",
+      "amount": "0 mcg"
+    },
+    {
+      "id": "choline",
+      "name": "Choline",
+      "slug": "choline",
+      "amount": "77.2 mg"
+    },
+    {
+      "id": "omega-6",
       "name": "Omega-6 fatty acids",
-      "slug": "omega-6-fatty-acids",
-      "amount": "0.62 g"
+      "slug": "omega-6",
+      "amount": "0.412 g"
     },
     {
-      "id": "omega-9-fatty-acids",
+      "id": "omega-9",
       "name": "Omega-9 fatty acids",
-      "slug": "omega-9-fatty-acids",
-      "amount": "9.12 g"
-    },
+      "slug": "omega-9",
+      "amount": "4.36 g"
+    }
+  ],
+  "servings": [
     {
-      "id": "arginine",
-      "name": "Arginine",
-      "slug": "arginine",
-      "amount": "1.12 g"
-    },
-    {
-      "id": "glycine",
-      "name": "Glycine",
-      "slug": "glycine",
-      "amount": "1.06 g"
-    },
-    {
-      "id": "tyrosine",
-      "name": "Tyrosine",
-      "slug": "tyrosine",
-      "amount": "0.57 g"
+      "ru": "1 порция",
+      "en": "1 serving",
+      "g": 120
     }
   ]
 }

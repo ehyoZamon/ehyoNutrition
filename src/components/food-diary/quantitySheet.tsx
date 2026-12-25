@@ -231,6 +231,10 @@ const QuantitySheet = ({
   const dailyVal=locale==="en" ? "DV": "CH";
   const servingInfo = useMemo(() => parseServingInfo(detail?.macroTitle), [detail]);
 
+  // Привычные порции из карточки продукта; первая — количество по умолчанию
+  const servings = servingInfo.mode === "weight" ? detail?.servings ?? [] : [];
+  const defaultAmount = servings[0]?.g ?? servingInfo.baseAmount;
+
   const [quantity, setQuantity] = useState(servingInfo.baseAmount);
 
   // В режиме "add" количество сбрасывается на базовую порцию продукта.
@@ -248,12 +252,12 @@ const QuantitySheet = ({
         setQuantity(initialGrams);
       }
     } else {
-      setQuantity(servingInfo.baseAmount);
+      setQuantity(defaultAmount);
     }
   }, [
     open,
     product?.id,
-    servingInfo.baseAmount,
+    defaultAmount,
     servingInfo.mode,
     servingInfo.gramsPerUnit,
     initialGrams,
@@ -442,6 +446,22 @@ const QuantitySheet = ({
             <span className={styles["quantity-unit"]}>{unitLabel}</span>
           </div>
 
+          {servings.length > 0 && (
+            <div className={styles["servings"]}>
+              {[...servings, { ru: "100 г", en: "100 g", g: 100 }].map((s) => (
+                <button
+                  key={s.en}
+                  type="button"
+                  aria-pressed={quantity === s.g}
+                  className={`${styles["serving"]} ${quantity === s.g ? styles["serving--active"] : ""}`}
+                  onClick={() => setQuantity(s.g)}
+                >
+                  {isRu ? s.ru : s.en}
+                </button>
+              ))}
+            </div>
+          )}
+
           <div className={styles["details-scroll"]}>
             <div className={styles["product-title-row"]}>
               <h2 className={styles["product-name"]}>{product.name}
@@ -546,4 +566,4 @@ const QuantitySheet = ({
   );
 };
 
-export default QuantitySheet;
+export default QuantitySheet;

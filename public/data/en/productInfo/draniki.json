@@ -1,0 +1,27 @@
+{
+  "id": "20040",
+  "title": "Draniki (potato pancakes)",
+  "image": "/products/vegetables.png",
+  "content": [
+    {
+      "title": "About the dish",
+      "content": "Fried grated potato pancakes."
+    },
+    {
+      "title": "What it is calculated from",
+      "items": [
+        "potato — 1000 g",
+        "egg — 55 g",
+        "flour — 50 g",
+        "onion — 100 g",
+        "vegetable oil — 80 g",
+        "salt — 10 g",
+        "cooked yield — 1050 g"
+      ]
+    },
+    {
+      "title": "How accurate it is",
+      "content": "Calories and nutrients are calculated from a typical recipe using USDA food data, adjusted for vitamin losses in cooking. Your dish may differ, mostly because of the amount of oil and meat. If you cook it your own way, create your own food from ingredients."
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "id": "20006",
+  "title": "Manti with meat",
+  "image": "/products/meat.png",
+  "content": [
+    {
+      "title": "About the dish",
+      "content": "Steamed dumplings with chopped meat and onion."
+    },
+    {
+      "title": "What it is calculated from",
+      "items": [
+        "flour — 500 g",
+        "egg — 55 g",
+        "minced beef — 1000 g",
+        "onion — 700 g",
+        "salt — 20 g",
+        "cooked yield — 2450 g"
+      ]
+    },
+    {
+      "title": "How accurate it is",
+      "content": "Calories and nutrients are calculated from a typical recipe using USDA food data, adjusted for vitamin losses in cooking. Your dish may differ, mostly because of the amount of oil and meat. If you cook it your own way, create your own food from ingredients."
+    }
+  ]
+}

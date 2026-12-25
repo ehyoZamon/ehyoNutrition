@@ -1,0 +1,27 @@
+{
+  "id": "20065",
+  "title": "Khachapuri with cheese",
+  "image": "/products/eggs-and-dairy.png",
+  "content": [
+    {
+      "title": "About the dish",
+      "content": "Flatbread filled with cheese."
+    },
+    {
+      "title": "What it is calculated from",
+      "items": [
+        "flour — 500 g",
+        "kefir — 250 g",
+        "egg — 55 g",
+        "butter — 50 g",
+        "cheese — 500 g",
+        "salt — 5 g",
+        "cooked yield — 1250 g"
+      ]
+    },
+    {
+      "title": "How accurate it is",
+      "content": "Calories and nutrients are calculated from a typical recipe using USDA food data, adjusted for vitamin losses in cooking. Your dish may differ, mostly because of the amount of oil and meat. If you cook it your own way, create your own food from ingredients."
+    }
+  ]
+}

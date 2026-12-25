@@ -1,0 +1,27 @@
+{
+  "id": "20033",
+  "title": "Vareniki with potato",
+  "image": "/products/grains-and-cereals.png",
+  "content": [
+    {
+      "title": "About the dish",
+      "content": "Boiled dumplings with potato and onion."
+    },
+    {
+      "title": "What it is calculated from",
+      "items": [
+        "flour — 500 g",
+        "egg — 55 g",
+        "potato — 800 g",
+        "onion — 150 g",
+        "vegetable oil — 40 g",
+        "salt — 15 g",
+        "cooked yield — 1900 g"
+      ]
+    },
+    {
+      "title": "How accurate it is",
+      "content": "Calories and nutrients are calculated from a typical recipe using USDA food data, adjusted for vitamin losses in cooking. Your dish may differ, mostly because of the amount of oil and meat. If you cook it your own way, create your own food from ingredients."
+    }
+  ]
+}

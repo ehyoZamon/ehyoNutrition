@@ -34,6 +34,10 @@ export type ProductDetail = {
   macroNutrients: ProductNutrient[];
   microTitle: string;
   microNutrients: ProductNutrient[];
+  /** Привычные порции: «1 яйцо», «1 тарелка» — граммы съедобной части */
+  servings?: { ru: string; en: string; g: number }[];
+  /** Состав блюда, посчитанного по рецепту: [slug, граммы] и вес готового */
+  recipe?: { yield: number; items: [slug: string, grams: number][] };
 };
 
 export type ProductLocale = "en" | "ru";
@@ -132,4 +136,4 @@ export function findNutrientAmount(
     detail.macroNutrients.find((n) => n.slug === slug)?.amount ??
     detail.microNutrients.find((n) => n.slug === slug)?.amount
   );
-}
+}

@@ -14,18 +14,18 @@ import { addDays, format } from "date-fns";
 import { getDiaryEntriesInRange, type DiaryEntryRow } from "@/lib/diary";
 import { getCatalogProductsByIds, type CatalogProduct } from "@/lib/productsIndex";
 import { loadCustomFoods } from "@/lib/customFoods";
-import { accumulateNutrients, productSlugFromLink } from "@/lib/dailyValue";
+import { accumulateNutrients, getTopProductsForNutrient, productSlugFromLink } from "@/lib/dailyValue";
 import { loadProductDetails, type ProductDetail } from "@/lib/productDetail";
-import { getRecommendedMg, getULMg, loadVitaminDRI, resolveDRIContext } from "@/lib/nutritionDRI";
-import { estimateDailyKcal } from "@/lib/statistics";
+import { dailyCaloriesFor, getRecommendedMg, getULMg, loadVitaminDRI, resolveDRIContext } from "@/lib/nutritionDRI";
 import { calcWaterGoalMl, getWaterInRange } from "@/lib/water";
-import { getUserProfile, type UserProfile } from "@/lib/userProfile";
+import { estimateDailyKcal, getUserProfile, lifeStageOf, type LifeStage, type UserProfile } from "@/lib/userProfile";
 import {
   MINERAL_ITEMS,
   VITAMIN_PRIMARY,
   VITAMIN_SECONDARY,
 } from "@/components/daily-value/dailyValueModule";
-import type { MemoryItem } from "./memory";
+import { getWeights, type WeightPoint } from "@/lib/weightLog";
+import { avoidedFoods, loadAvoidRules, type MemoryItem } from "./memory";
 
 export const ymd = (d: Date) => format(d, "yyyy-MM-dd");
 
@@ -46,6 +46,7 @@ const isLow = ([slug, p]: [string, number]) => p < LOW_PERCENT && !NEVER_LOW.has
 export type DayEntry = {
   id: number;
   productId: number;
+  slug: string;
   name: string;
   category: string;
   grams: number;
@@ -95,7 +96,7 @@ export async function loadDays(
 ): Promise<DayInsight[]> {
   const [{ rows, foods, details }, dri] = await Promise.all([loadRows(from, to, locale), loadVitaminDRI()]);
   const ctx = resolveDRIContext(profile);
-  const norm = new Map(TRACKED.map((slug) => [slug, getRecommendedMg(dri, slug, ctx) ?? 0]));
+  const norm = new Map(TRACKED.map((slug) => [slug, getRecommendedMg(dri, slug, ctx, dailyCaloriesFor(profile)) ?? 0]));
   // Пределы, которые касаются только добавок, для обычной еды не риск (см. dailyValue.ts)
   const limit = new Map(
     TRACKED.filter((s) => (dri[s] as { ulMode?: string } | undefined)?.ulMode !== "supplement_only").map((slug) => [
@@ -118,6 +119,7 @@ export async function loadDays(
       return [{
         id: r.id,
         productId: r.product_id,
+        slug: productSlugFromLink(food.link),
         name: food.name,
         category: food.category,
         grams: r.amount,
@@ -291,6 +293,8 @@ export type Insight = {
   plannedDates: string[];
   waterMl: number;
   waterGoalMl: number;
+  /** История веса за 90 дней */
+  weights: WeightPoint[];
 };
 
 /** Сегодня, прошлые 7 и 30 дней (без сегодня: день ещё не закончен). */
@@ -298,9 +302,10 @@ export async function loadInsight(locale: string, now = new Date()): Promise<Ins
   const profile = await getUserProfile();
   const today = ymd(now);
   const back = (n: number) => ymd(addDays(now, -n));
-  const [days, water] = await Promise.all([
+  const [days, water, weights] = await Promise.all([
     loadDays(back(30), ymd(addDays(now, 13)), locale, profile),
     getWaterInRange(today, today),
+    getWeights(back(90)),
   ]);
   const past = days.filter((d) => d.date < today);
   return {
@@ -312,19 +317,30 @@ export async function loadInsight(locale: string, now = new Date()): Promise<Ins
     plannedDates: days.filter((d) => d.date >= today && d.planned.length > 0).map((d) => d.date),
     waterMl: water.get(today) ?? 0,
     waterGoalMl: calcWaterGoalMl(profile),
+    weights,
   };
 }
+
+const STAGE_TEXT: Record<LifeStage, string> = {
+  pregnant1: "PREGNANT, 1st trimester: norms are adjusted, no weight loss, check pregnancy food safety",
+  pregnant2: "PREGNANT, 2nd trimester: norms are adjusted, no weight loss, check pregnancy food safety",
+  pregnant3: "PREGNANT, 3rd trimester: norms are adjusted, no weight loss, check pregnancy food safety",
+  lactating: "BREASTFEEDING: norms are adjusted, no strict diets",
+};
 
 export function buildSnapshot(insight: Insight, memory: MemoryItem[], page: string, now = new Date()): string {
   const { profile, today, yesterday, week, month } = insight;
   const age = ageOf(profile, now);
   const kcal = estimateDailyKcal(profile, now);
+  const stage = lifeStageOf(profile);
   const person = profile
     ? [
         profile.gender,
         age !== null ? `${age} years` : "",
         profile.weightKg ? `${profile.weightKg} kg` : "",
         profile.heightCm ? `${profile.heightCm} cm` : "",
+        `activity: ${profile.activity ?? "not set"}`,
+        stage ? STAGE_TEXT[stage] : "",
       ].filter(Boolean).join(", ")
     : "unknown";
 
@@ -334,10 +350,13 @@ export function buildSnapshot(insight: Insight, memory: MemoryItem[], page: stri
       age !== null && age < 18
         ? "UNDER 18: no calorie targets, no weight loss."
         : kcal
-          ? `Rough daily energy need ~${kcal} kcal at low activity (an estimate, not a target).`
+          ? `Rough daily energy need ~${kcal} kcal (an estimate, not a target).`
           : "Energy need unknown (profile incomplete)."
     }`,
     `MEMORY: ${memory.length ? memory.map((m) => `[${m.id}] ${m.kind}: ${m.text}`).join("; ") : "empty"}`,
+    ...(insight.weights.length > 1
+      ? [`WEIGHT LOG: ${[insight.weights[0], ...insight.weights.slice(1).slice(-3)].map((w) => `${w.date} ${w.kg} kg`).join(", ")}`]
+      : []),
     `WATER TODAY: ${insight.waterMl} of ${insight.waterGoalMl} ml`,
     today && today.eaten.length
       ? `TODAY EATEN: ${entriesText(today.eaten)}\n${dayText(today)}`
@@ -369,4 +388,80 @@ export function localHint(insight: Insight): LocalHint {
   if (today.over.length) return { kind: "over", slug: today.over[0] };
   if (week.loggedDays >= 3 && low) return { kind: "low", slug: low[0], percent: low[1] };
   return { kind: "good" };
+}
+
+// ---------- Письмо о прошедшей неделе (без ИИ) ----------
+
+export type WeeklyLetter = {
+  /** понедельник прошедшей недели — ключ письма */
+  week: string;
+  from: Date;
+  to: Date;
+  loggedDays: number;
+  kcal: number;
+  /** нутриент: было % -> стало %, если изменилось заметно */
+  better: { slug: string; was: number; now: number }[];
+  worse: { slug: string; was: number; now: number }[];
+  low: { slug: string; percent: number }[];
+  /** Цель на новую неделю и продукты, которыми её проще всего закрыть */
+  goal: { slug: string; foods: string[] } | null;
+};
+
+const LETTER_KEY = "assistant_letter_week";
+const lastMonday = (now: Date) => addDays(now, -((now.getDay() + 6) % 7) - 7);
+
+/** Письмо за прошлую неделю человек уже получил. */
+export const isLetterRead = (now = new Date()): boolean => localStorage.getItem(LETTER_KEY) === ymd(lastMonday(now));
+export const markLetterRead = (week: string): void => localStorage.setItem(LETTER_KEY, week);
+
+const MIN_LETTER_DAYS = 3;
+const NOTICEABLE = 10;
+/** Источник нутриента должен быть едой, а не щепоткой приправы */
+const NOT_A_MEAL = /herb|spice|oil|fat|supplement|sugar|sauce/i;
+
+/** Письмо за прошлую неделю (пн–вс) или null, если записей мало. */
+export async function buildWeeklyLetter(locale: string, now = new Date()): Promise<WeeklyLetter | null> {
+  const from = lastMonday(now);
+  const to = addDays(from, 6);
+  const profile = await getUserProfile();
+  const days = await loadDays(ymd(addDays(from, -7)), ymd(to), locale, profile);
+  const week = summarize(days.filter((d) => d.date >= ymd(from)), 7);
+  if (week.loggedDays < MIN_LETTER_DAYS) return null;
+  const before = summarize(days.filter((d) => d.date < ymd(from)), 7);
+
+  const was = new Map(before.loggedDays >= MIN_LETTER_DAYS ? before.coverage : []);
+  const changes = week.coverage
+    .filter(([slug]) => was.has(slug) && !NEVER_LOW.has(slug))
+    .map(([slug, p]) => ({ slug, was: was.get(slug)!, now: p }))
+    .sort((a, b) => Math.abs(b.now - b.was) - Math.abs(a.now - a.was));
+  const low = week.coverage.filter(isLow).map(([slug, percent]) => ({ slug, percent }));
+
+  let goal: WeeklyLetter["goal"] = null;
+  const rules = await loadAvoidRules(profile);
+  // Витамин D едой почти не закрыть — целью недели его не ставим
+  for (const { slug } of low.filter((l) => l.slug !== "vitamin-d").slice(0, 3)) {
+    const top = await getTopProductsForNutrient(slug, locale === "ru" ? "ru" : "en", 12);
+    const products = await getCatalogProductsByIds(locale, top.map((t) => t.productId));
+    const avoided = await avoidedFoods(Array.from(products.values()), locale, rules);
+    const foods = top
+      .flatMap((t) => products.get(t.productId) ?? [])
+      .filter((f) => !NOT_A_MEAL.test(f.category) && !avoided.has(f.id))
+      .slice(0, 3)
+      .map((f) => f.name);
+    if (foods.length > 0) {
+      goal = { slug, foods };
+      break;
+    }
+  }
+  return {
+    week: ymd(from),
+    from,
+    to,
+    loggedDays: week.loggedDays,
+    kcal: week.kcal,
+    better: changes.filter((c) => c.now - c.was >= NOTICEABLE).slice(0, 3),
+    worse: changes.filter((c) => c.was - c.now >= NOTICEABLE).slice(0, 2),
+    low: low.slice(0, 3),
+    goal,
+  };
 }

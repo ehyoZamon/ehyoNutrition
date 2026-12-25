@@ -1,0 +1,29 @@
+{
+  "id": "20042",
+  "title": "Meatballs in tomato sauce",
+  "image": "/products/meat.png",
+  "content": [
+    {
+      "title": "About the dish",
+      "content": "Meatballs with rice in tomato sauce."
+    },
+    {
+      "title": "What it is calculated from",
+      "items": [
+        "minced beef — 500 g",
+        "cooked rice — 150 g",
+        "onion — 100 g",
+        "egg — 55 g",
+        "tomatoes — 300 g",
+        "vegetable oil — 40 g",
+        "flour — 20 g",
+        "salt — 10 g",
+        "cooked yield — 1050 g"
+      ]
+    },
+    {
+      "title": "How accurate it is",
+      "content": "Calories and nutrients are calculated from a typical recipe using USDA food data, adjusted for vitamin losses in cooking. Your dish may differ, mostly because of the amount of oil and meat. If you cook it your own way, create your own food from ingredients."
+    }
+  ]
+}

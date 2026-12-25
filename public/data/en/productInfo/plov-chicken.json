@@ -1,0 +1,28 @@
+{
+  "id": "20003",
+  "title": "Plov with chicken",
+  "image": "/products/grains-and-cereals.png",
+  "content": [
+    {
+      "title": "About the dish",
+      "content": "A lighter plov: rice, skinless chicken and carrots."
+    },
+    {
+      "title": "What it is calculated from",
+      "items": [
+        "cooked rice — 2600 g",
+        "carrot — 900 g",
+        "onion — 300 g",
+        "skinless chicken (cooked weight) — 650 g",
+        "vegetable oil — 190 g",
+        "garlic — 40 g",
+        "salt — 38 g",
+        "cooked yield — 4530 g"
+      ]
+    },
+    {
+      "title": "How accurate it is",
+      "content": "Calories and nutrients are calculated from a typical recipe using USDA food data, adjusted for vitamin losses in cooking. Your dish may differ, mostly because of the amount of oil and meat. If you cook it your own way, create your own food from ingredients."
+    }
+  ]
+}
