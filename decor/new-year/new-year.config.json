@@ -1,16 +1,16 @@
 {
   "id": "new-year",
-  "version": 2,
+  "version": 3,
   "start": "2026-12-01",
   "end": "2027-01-05",
   "minAppVersion": "1.0.0",
   "out": "../../dist/decor",
   "assets": {
-    "baubles": "assets/baubles.png"
+    "mistletoe": "assets/mistletoe.png"
   },
   "slots": {
     "diaryTop": {
-      "image": "baubles"
+      "image": "mistletoe"
     }
   }
 }
