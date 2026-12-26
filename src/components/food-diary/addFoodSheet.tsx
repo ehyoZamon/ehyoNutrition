@@ -51,6 +51,8 @@ type AddFoodSheetProps = {
    * где уход в настройки потеряет несохранённое (выбор ингредиентов блюда).
    */
   showPacksHint?: boolean;
+  /** Если передан — в строке поиска есть микрофон: запись еды голосом. */
+  onVoice?: () => void;
 };
 
 const CreateFoodIcon = () => (
@@ -127,6 +129,7 @@ const AddFoodSheet = ({
   hideCustom = false,
   onEditCustom,
   showPacksHint = false,
+  onVoice,
 }: AddFoodSheetProps) => {
   const locale = useLocale();
   const t = useTranslations("FoodDiary");
@@ -261,6 +264,14 @@ const AddFoodSheet = ({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
+          {onVoice && (
+            <button type="button" className={styles["voice-btn"]} onClick={onVoice} aria-label={t("voiceTitle")}>
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor" />
+                <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+              </svg>
+            </button>
+          )}
         </div>
 
         <div className={styles["list"]} ref={listRef}>
@@ -322,4 +333,4 @@ const AddFoodSheet = ({
   );
 };
 
-export default AddFoodSheet;
+export default AddFoodSheet;

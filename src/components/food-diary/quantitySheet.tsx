@@ -114,7 +114,7 @@ type QuantitySheetProps = {
 // (adjustPan / edge-to-edge setups where resize is intentionally left
 // alone), because visualViewport tracks the actually-visible area either
 // way, not the layout viewport.
-function useKeyboardInset(enabled: boolean): number {
+export function useKeyboardInset(enabled: boolean): number {
   const [inset, setInset] = useState(0);
 
   useEffect(() => {

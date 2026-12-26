@@ -83,7 +83,7 @@ const POLICY: Record<"en" | "ru", Policy> = {
           },
           { h3: "1.6 Information we do not collect" },
           {
-            p: "We do not collect your precise location, contacts, photos, microphone or camera data, or payment information.",
+            p: "We do not collect your precise location, contacts, photos, camera data or payment information. **Microphone.** It turns on only when you tap the microphone button to log food or dictate a message. Speech is turned into text by the speech recognition service of your phone (usually Google), which may process the audio on its servers under its own privacy policy. The App receives only the text and does not record or store the audio.",
           },
         ],
       },
@@ -254,7 +254,7 @@ const POLICY: Record<"en" | "ru", Policy> = {
           },
           { h3: "1.6 Что мы не собираем" },
           {
-            p: "Мы не собираем ваше точное местоположение, контакты, фотографии, данные микрофона или камеры и платёжную информацию.",
+            p: "Мы не собираем ваше точное местоположение, контакты, фотографии, данные камеры и платёжную информацию. **Микрофон.** Он включается, только когда вы нажимаете кнопку микрофона, чтобы записать еду или продиктовать сообщение. Речь в текст превращает служба распознавания вашего телефона (обычно Google); она может обрабатывать звук на своих серверах по своей политике конфиденциальности. Приложение получает только текст, звук не записывает и не хранит.",
           },
         ],
       },

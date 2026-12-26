@@ -64,6 +64,25 @@
   outline: none;
 }
 
+.search-input {
+  min-width: 0;
+}
+
+.voice-btn {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  margin: -10px -14px -10px 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-primary-a15);
+  color: var(--color-green-dark);
+  cursor: pointer;
+}
+
 .list {
   flex: 1;
   overflow-y: auto;

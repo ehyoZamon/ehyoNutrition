@@ -194,7 +194,7 @@ const FoodDiaryClient = () => {
 
   // Добавление продукта (AddFoodSheet + QuantitySheet) живёт в AddFoodProvider
   // и общее для всех страниц с нижним меню.
-  const { openAddFood, openAddFoodForPlan, setPlanDay, setPreferredMeal, diaryVersion } = useAddFood();
+  const { openAddFood, openAddFoodForPlan, setPlanDay, setPreferredMeal, openVoice, diaryVersion } = useAddFood();
 
   // ---- План на будущие дни ----
   // Сегодня и прошлые дни — обычный дневник. Будущий день — отдельный экран
@@ -1196,13 +1196,23 @@ const dateFnsLocale = useMemo(() => (locale === "ru" ? ru : enUS), [locale]);
             )}
             
             {isToday(selectedDate) && (
-              <button
-                type="button"
-                className={styles["add-button"]}
-                onClick={openAddFood}
-              >
-                {addButtonLabel}
-              </button>
+              <div className={styles["add-row"]}>
+                <button
+                  type="button"
+                  className={styles["add-button"]}
+                  onClick={openAddFood}
+                >
+                  {addButtonLabel}
+                </button>
+                {openVoice && (
+                  <button type="button" className={styles["voice-again"]} onClick={openVoice} aria-label={t("voiceTitle")}>
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                      <rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor" />
+                      <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+                    </svg>
+                  </button>
+                )}
+              </div>
             )}
 
             {/* Удачный день можно взять за основу плана */}

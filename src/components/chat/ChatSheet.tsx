@@ -16,6 +16,7 @@ import { midSentence, useNutrientName } from "@/lib/useNutrientName";
 import { AnalyticsEvent, track } from "@/lib/analytics";
 import { openDiaryDate } from "@/lib/reminderEvents";
 import { ChatError, askAssistant, isChatConfigured } from "@/lib/assistant/agent";
+import { isSpeechAvailable, listen, type Listening } from "@/lib/speech";
 import {
   buildWeeklyLetter,
   isLetterRead,
@@ -64,6 +65,9 @@ const TEXT = {
     expand: "Развернуть",
     collapse: "Свернуть",
     placeholder: "Спроси или расскажи, что съел…",
+    dictate: "Продиктовать",
+    listening: "Слушаю…",
+    notHeard: "Не расслышал. Попробуй ещё раз",
     send: "Отправить",
     stop: "Остановить",
     disclaimer: "Помощник может ошибаться и не заменяет врача.",
@@ -171,6 +175,9 @@ const TEXT = {
     expand: "Expand",
     collapse: "Collapse",
     placeholder: "Ask or log food…",
+    dictate: "Dictate",
+    listening: "Listening…",
+    notHeard: "Didn't catch that. Try again",
     send: "Send",
     stop: "Stop",
     disclaimer: "The assistant can make mistakes and is not a doctor.",
@@ -547,6 +554,32 @@ export default function ChatSheet({
 
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+
+  // Диктовка: текст появляется в поле, отправляет его человек сам
+  const [canDictate, setCanDictate] = useState(false);
+  const [dictation, setDictation] = useState<"off" | "on" | "failed">("off");
+  const mic = useRef<Listening | null>(null);
+  useEffect(() => {
+    if (!open) return;
+    void isSpeechAvailable().then(setCanDictate);
+    return () => {
+      mic.current?.cancel();
+      mic.current = null;
+      setDictation("off");
+    };
+  }, [open]);
+  const dictate = () => {
+    setDictation("on");
+    const session = listen(locale, (heard) => mic.current === session && setInput(heard.slice(0, MAX_INPUT)));
+    mic.current = session;
+    session.result
+      .then(([best]) => {
+        if (mic.current !== session) return;
+        if (best) setInput(best.slice(0, MAX_INPUT));
+        setDictation("off");
+      })
+      .catch(() => mic.current === session && setDictation("failed"));
+  };
   const dragStart = useRef<number | null>(null);
   const [dragY, setDragY] = useState(0);
   const undos = useRef(new Map<string, () => Promise<void>>()); // живут, пока открыто приложение
@@ -918,7 +951,7 @@ export default function ChatSheet({
                   value={input}
                   rows={1}
                   maxLength={MAX_INPUT}
-                  placeholder={L.placeholder}
+                  placeholder={dictation === "on" ? L.listening : dictation === "failed" ? L.notHeard : L.placeholder}
                   aria-label={L.placeholder}
                   onChange={(e) => setInput(e.target.value)}
                   onKeyDown={(e) => {
@@ -933,6 +966,24 @@ export default function ChatSheet({
                     <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
                       <rect x="3" y="3" width="10" height="10" rx="2" fill="currentColor" />
                     </svg>
+                  </button>
+                ) : dictation === "on" || (canDictate && !input.trim()) ? (
+                  <button
+                    type="button"
+                    className={styles["send"]}
+                    aria-label={dictation === "on" ? L.stop : L.dictate}
+                    onClick={() => (dictation === "on" ? mic.current?.stop() : dictate())}
+                  >
+                    {dictation === "on" ? (
+                      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+                        <rect x="3" y="3" width="10" height="10" rx="2" fill="currentColor" />
+                      </svg>
+                    ) : (
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor" />
+                        <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+                      </svg>
+                    )}
                   </button>
                 ) : (
                   <button type="submit" className={styles["send"]} disabled={!input.trim() || !ready} aria-label={L.send}>

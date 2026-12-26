@@ -1,6 +1,4 @@
 import type { Metadata, Viewport } from "next";
-// Шрифты берутся из npm-пакетов и собираются локально: сборка не ходит
-// на fonts.googleapis.com / fonts.gstatic.com и работает офлайн
 import LanguageProvider from "@/components/LanguageProvider";
 import "./globals.css";
 import DBProvider from './providers/DBProvider';
@@ -13,20 +11,7 @@ import PageTransitionProvider from "@/components/pageTransition/PageTransition";
 import PagePrefetcher from "@/components/pageTransition/PagePrefetcher";
 import AnalyticsTracker from "@/components/AnalyticsTracker";
 import BottomNav from "@/components/bottomNav/BottomNav";
-import { Signika, Inter } from "next/font/google";
 import MealReminderSync from "@/components/MealReminderSync";
-
-const signika = Signika({
-  subsets: ["latin"],
-  weight: ["400", "700"],
-  variable: "--font-signika",
-});
-
-const inter = Inter({
-  subsets: ["latin"],
-  weight: ["400", "600", "700"],
-  variable: "--font-inter",
-});
 
 // width=device-width вместо width=375: фиксированная ширина заставляла WebView
 // масштабировать страницу и пересчитывать layout при фокусе на input.

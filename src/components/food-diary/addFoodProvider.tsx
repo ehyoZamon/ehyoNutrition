@@ -10,14 +10,19 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { format } from "date-fns";
+import { addDays, format } from "date-fns";
 import { ru, enUS } from "date-fns/locale";
 import { useLocale, useTranslations } from "next-intl";
 import dynamic from "next/dynamic";
 import type { DiaryProduct } from "@/components/food-diary/addFoodSheet";
 import BodyPortal from "@/components/BodyPortal";
-import { addDiaryEntry } from "@/lib/diary";
-import { DIARY_CHANGED_EVENT } from "@/lib/reminderEvents";
+import { addDiaryEntry, deleteDiaryRows, insertDiaryRows } from "@/lib/diary";
+import { DIARY_CHANGED_EVENT, notifyDiaryChanged } from "@/lib/reminderEvents";
+import { markProductUsed } from "@/lib/recentProducts";
+import { getWaterByDate, setWaterByDate, WATER_MAX_ML } from "@/lib/water";
+import type { VoiceMeal } from "@/lib/voiceFood";
+import type { VoiceSave } from "@/components/food-diary/voiceFoodSheet";
+import diaryStyles from "@/app/food-diary/foodDiary.module.css";
 import { getUserProfile, UserProfile } from "@/lib/userProfile";
 import { useBackHandler } from "@/lib/backHandler";
 import { AnalyticsEvent, track } from "@/lib/analytics";
@@ -30,6 +35,10 @@ import { isNavigationSettling } from "@/components/pageTransition/PageTransition
 const AddFoodSheet = dynamic(() => import("@/components/food-diary/addFoodSheet"), { ssr: false });
 const CreateFoodSheet = dynamic(() => import("@/components/food-diary/createFoodSheet"), { ssr: false });
 const QuantitySheet = dynamic(() => import("@/components/food-diary/quantitySheet"), { ssr: false });
+const VoiceFoodSheet = dynamic(() => import("@/components/food-diary/voiceFoodSheet"), { ssr: false });
+
+const VOICE_CHECK_DELAY_MS = 2500;
+const UNDO_MS = 7000;
 
 // "uncategorized" is never chosen by the user directly — it's only the
 // fallback stored on an entry auto-added between 22:00–04:59 while on
@@ -80,6 +89,8 @@ type AddFoodContextValue = {
    * Принимает id продукта (у блюд пользователя он отрицательный: -custom_foods.id).
    */
   editCustomFood: (productId: number) => void;
+  /** Запись еды голосом. null — на этом телефоне нет распознавания речи. */
+  openVoice: (() => void) | null;
   /** Увеличивается после каждой успешной записи — по нему дневник перезагружает список. */
   diaryVersion: number;
 };
@@ -131,6 +142,26 @@ export default function AddFoodProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener(DIARY_CHANGED_EVENT, bump);
   }, []);
 
+  // Есть ли микрофон с распознаванием — узнаём, когда экран уже показан
+  const [hasVoice, setHasVoice] = useState(false);
+  const [isVoiceOpen, setIsVoiceOpen] = useState(false);
+  const [voiceMeal, setVoiceMeal] = useState<VoiceMeal | null>(null);
+  const [undo, setUndo] = useState<{ text: string; run: () => Promise<void> } | null>(null);
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      import("@/lib/speech")
+        .then(({ isSpeechAvailable }) => isSpeechAvailable())
+        .then(setHasVoice)
+        .catch((e) => console.error("Распознавание речи:", e));
+    }, VOICE_CHECK_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, []);
+  useEffect(() => {
+    if (!undo) return;
+    const timer = setTimeout(() => setUndo(null), UNDO_MS);
+    return () => clearTimeout(timer);
+  }, [undo]);
+
   const setPreferredMeal = useCallback((meal: MealFilter) => {
     preferredMealRef.current = meal;
   }, []);
@@ -163,6 +194,66 @@ export default function AddFoodProvider({ children }: { children: ReactNode }) {
   const pickFood = useCallback<AddFoodContextValue["pickFood"]>(
     (title, onPick) => openSheet({ title, onPick }),
     [openSheet]
+  );
+
+  // Приём пищи по умолчанию: выбранный в плане, вкладка дневника или время суток.
+  // Ночью не угадываем — человек выберет сам.
+  const showVoice = useCallback((target: PlanTarget | null) => {
+    const tab = preferredMealRef.current;
+    const guess = (target && "meal" in target && target.meal) || (tab === "all" ? resolveMealByTime(new Date()) : tab);
+    setVoiceMeal(guess === "uncategorized" ? null : guess);
+    setIsVoiceOpen(true);
+  }, []);
+
+  // Микрофон в дневнике — тот же адресат, что у «+»
+  const openVoice = useCallback(() => {
+    if (isNavigationSettling()) return;
+    const date = planDayRef.current;
+    const target = date ? { date, meal: null } : null;
+    setPlan(target);
+    setPlanAdded(0);
+    track(AnalyticsEvent.AddFoodOpen, { target: date ? "plan" : "today", method: "voice" });
+    showVoice(target);
+  }, [showVoice]);
+
+  const saveVoice = useCallback(
+    async ({ items, waterMl, dayShift }: VoiceSave) => {
+      items.forEach((i) => markProductUsed(i.food.link.substring(i.food.link.lastIndexOf("/") + 1)));
+      if (plan && "onPick" in plan) {
+        items.forEach((i) => plan.onPick(i.food as DiaryProduct, i.grams));
+        setPlanAdded((n) => n + items.length);
+        setIsVoiceOpen(false);
+        return;
+      }
+      const date = plan?.date ?? format(addDays(new Date(), dayShift), "yyyy-MM-dd");
+      const status = plan || dayShift > 0 ? "planned" : "consumed";
+      const ids = await insertDiaryRows(
+        items.map((i) => ({
+          product_id: i.food.id,
+          amount: i.grams,
+          date,
+          meal: i.meal ?? "uncategorized",
+          status,
+          from_plan: 0,
+        }))
+      );
+      const drunk = status === "consumed" ? waterMl : 0;
+      const before = drunk > 0 ? await getWaterByDate(date) : 0;
+      if (drunk > 0) await setWaterByDate(date, Math.min(WATER_MAX_ML, before + drunk));
+      notifyDiaryChanged();
+      track(AnalyticsEvent.FoodAdded, { entry_status: status, method: "voice", count: items.length });
+      setIsVoiceOpen(false);
+      setIsAddSheetOpen(false);
+      setUndo({
+        text: t(status === "planned" ? "voicePlanned" : "voiceSaved", { count: items.length }),
+        run: async () => {
+          await deleteDiaryRows(ids);
+          if (drunk > 0) await setWaterByDate(date, before);
+          notifyDiaryChanged();
+        },
+      });
+    },
+    [plan, t]
   );
 
   // Список продуктов НЕ закрываем: он остаётся смонтированным под окном
@@ -264,16 +355,18 @@ export default function AddFoodProvider({ children }: { children: ReactNode }) {
   useBackHandler(() => {
     setIsAddSheetOpen(false);
     return true;
-  }, isAddSheetOpen && !isQuantitySheetOpen && !isCreateFoodOpen);
+  }, isAddSheetOpen && !isQuantitySheetOpen && !isCreateFoodOpen && !isVoiceOpen);
   useBackHandler(() => {
     handleQuantityClose();
     return true;
   }, isQuantitySheetOpen);
 
   const value = useMemo<AddFoodContextValue>(
-    () => ({ openAddFood, openAddFoodForPlan, pickFood, setPlanDay, setPreferredMeal, editCustomFood, diaryVersion }),
-    [openAddFood, openAddFoodForPlan, pickFood, setPlanDay, setPreferredMeal, editCustomFood, diaryVersion]
+    () => ({ openAddFood, openAddFoodForPlan, pickFood, setPlanDay, setPreferredMeal, editCustomFood, openVoice: hasVoice ? openVoice : null, diaryVersion }),
+    [openAddFood, openAddFoodForPlan, pickFood, setPlanDay, setPreferredMeal, editCustomFood, hasVoice, openVoice, diaryVersion]
   );
+
+  const closeVoice = useCallback(() => setIsVoiceOpen(false), []);
 
   // «Завтрак · чт, 24 дек.» — видно, куда именно попадёт продукт
   const picking = plan !== null && "onPick" in plan;
@@ -303,7 +396,34 @@ export default function AddFoodProvider({ children }: { children: ReactNode }) {
           showPacksHint={!picking}
           title={planTitle}
           closeLabel={planAdded > 0 ? t("planDone", { count: planAdded }) : undefined}
+          onVoice={hasVoice ? () => showVoice(plan) : undefined}
         />
+
+        {isVoiceOpen && (
+          <VoiceFoodSheet
+            title={planTitle}
+            meal={voiceMeal}
+            fixed={picking || (plan !== null && "meal" in plan && plan.meal !== null)}
+            onClose={closeVoice}
+            onSave={saveVoice}
+          />
+        )}
+
+        {undo && (
+          <div className={diaryStyles["undo-bar"]} role="status">
+            <span className={diaryStyles["undo-text"]}>{undo.text}</span>
+            <button
+              type="button"
+              className={diaryStyles["undo-btn"]}
+              onClick={() => {
+                setUndo(null);
+                undo.run().catch((e) => console.error("Не удалось отменить:", e));
+              }}
+            >
+              {t("undo")}
+            </button>
+          </div>
+        )}
 
         <CreateFoodSheet
           open={isCreateFoodOpen}

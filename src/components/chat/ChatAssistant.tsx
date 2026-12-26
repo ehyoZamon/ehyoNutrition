@@ -7,6 +7,7 @@
 // Сам чат (ChatSheet) и всё, что ему нужно, загружаются при первом открытии:
 // на скорость запуска приложения помощник не влияет.
 
+import { ASK_ASSISTANT_EVENT } from "@/lib/reminderEvents";
 import { useCallback, useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
@@ -67,6 +68,12 @@ export default function ChatAssistant() {
     setTip(null);
   };
   const close = useCallback(() => setOpen(false), []);
+
+  useEffect(() => {
+    const onAsk = (e: Event) => openChat((e as CustomEvent<string>).detail);
+    window.addEventListener(ASK_ASSISTANT_EVENT, onAsk);
+    return () => window.removeEventListener(ASK_ASSISTANT_EVENT, onAsk);
+  }, []);
   const onReplyWhileClosed = useCallback(() => setUnread(true), []);
   const onQuestionTaken = useCallback(() => setQuestion(null), []);
 

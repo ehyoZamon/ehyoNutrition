@@ -36,3 +36,10 @@ export function takeRequestedDiaryDate(): string | null {
   requestedDiaryDate = null;
   return date;
 }
+
+// Открыть чат помощника с готовым вопросом (из голосовой записи еды)
+export const ASK_ASSISTANT_EVENT = "assistant:ask";
+
+export function askAssistant(question: string): void {
+  window.dispatchEvent(new CustomEvent(ASK_ASSISTANT_EVENT, { detail: question }));
+}
